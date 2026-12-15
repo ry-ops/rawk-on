@@ -109,6 +109,63 @@ const CSS = `
 .tp-toast.tp-info { background: #333; }
 .tp-toast.tp-bad  { background: #7a1410; }
 .tp-toast a { color: #fff; text-decoration: underline; }
+
+/* "Copy to TIDAL" on Spotify playlist pages. Sits in the action bar; floats
+   top-right when the action bar can't be found. */
+.tp-copy-btn { margin-left: 16px; }
+.tp-copy-btn.tp-float {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  margin: 0;
+  z-index: 2147483646;
+}
+
+/* Result card after a copy: summary, open link, and the songs that missed. */
+.tp-panel {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  width: 360px;
+  max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  font: 500 13px/1.45 system-ui, sans-serif;
+  color: #fff;
+  background: #111;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.45);
+  z-index: 2147483647;
+}
+.tp-panel-head { padding: 14px 16px 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.tp-panel-head strong { font-size: 15px; }
+.tp-panel-head a { color: #fff; }
+.tp-panel-sub { color: rgba(255,255,255,.7); margin-top: 4px; }
+.tp-panel-list {
+  margin: 0;
+  padding: 8px 16px 8px 40px;
+  overflow-y: auto;
+  color: rgba(255,255,255,.88);
+}
+.tp-panel-list li { margin: 2px 0; }
+.tp-panel-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 10px 16px 14px;
+  border-top: 1px solid rgba(255,255,255,.12);
+}
+.tp-panel-foot button {
+  font: 600 13px/1 system-ui, sans-serif;
+  color: #fff;
+  background: #333;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.tp-panel-foot button:hover { filter: brightness(1.15); }
 `
 
 const logoImg = `<img class="tp-logo" src="${logoUrl}" alt="" />`
@@ -140,7 +197,7 @@ export function setServiceLabel(provider: string): void {
   })
 }
 
-function pill(label: string, opts: { spinner?: boolean } = {}): string {
+export function pill(label: string, opts: { spinner?: boolean } = {}): string {
   const icon = opts.spinner ? '<span class="tp-spin"></span>' : logoImg
   return `${icon}<span class="tp-label">${label}</span>`
 }

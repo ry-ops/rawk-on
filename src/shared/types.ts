@@ -8,6 +8,9 @@ export interface TrackInfo {
   album?: string
   /** The Current's own song_id (from the /song/ link), for stable dedup. */
   currentSongId?: string
+  /** Track length in ms, when the source page shows it (Spotify does) — a
+   *  tie-breaker between otherwise equal candidates. */
+  durationMs?: number
 }
 
 export interface Tokens {
@@ -37,6 +40,49 @@ export type Message =
   | { type: 'SEARCH_DEBUG'; query: string }
   | { type: 'ADD_HOUR'; date: string; hourLabel: string; tracks: TrackInfo[]; stream: StreamInfo }
   | { type: 'CLEAR_CACHE'; provider: 'tidal' | 'spotify' }
+
+// ── Playlist copy: Spotify page → new TIDAL playlist ────────────────────────
+// Runs over a long-lived port (COPY_PORT) rather than one sendMessage, so the
+// service worker can stream progress while it matches a few hundred tracks.
+
+export const COPY_PORT = 'rawk-copy-playlist'
+
+/** One track read off the source playlist page, in playlist order. */
+export interface SourceTrack extends TrackInfo {
+  /** 1-based position in the source playlist. */
+  position: number
+}
+
+export type CopyPortRequest = {
+  type: 'COPY_PLAYLIST'
+  source: 'spotify'
+  /** Name of the source playlist; the new TIDAL playlist gets the same name. */
+  name: string
+  tracks: SourceTrack[]
+}
+
+export interface CopyMiss {
+  position: number
+  title: string
+  artist: string
+}
+
+export type CopyPlaylistResult =
+  | {
+      ok: true
+      /** Absent when nothing matched, so no empty playlist was created. */
+      playlistId?: string
+      playlistUrl?: string
+      added: number
+      total: number
+      notFound: CopyMiss[]
+      ms: number
+    }
+  | { ok: false; error: string; needsAuth?: boolean }
+
+export type CopyPortMessage =
+  | { type: 'progress'; phase: 'matching' | 'adding'; done: number; total: number }
+  | { type: 'result'; result: CopyPlaylistResult }
 
 export interface SearchHit {
   rank: number

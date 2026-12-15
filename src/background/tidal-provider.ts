@@ -1,7 +1,7 @@
 import { TIDAL, DEBUG, dailyPlaylistName, hourPlaylistName, localISODate } from '../shared/config.ts'
 import { getSettings } from '../shared/settings.ts'
-import { bestMatch, titleScore, type ScoredCandidate } from '../shared/match.ts'
-import type { TrackInfo, Tokens, AddTrackResult, AddHourResult, SearchDebugResult, StreamInfo } from '../shared/types.ts'
+import { bestMatch, titleScore, isoDurationMs, stripVersionSuffix, type ScoredCandidate } from '../shared/match.ts'
+import type { TrackInfo, Tokens, AddTrackResult, AddHourResult, SearchDebugResult, StreamInfo, SourceTrack, CopyPlaylistResult, CopyMiss, CopyPortMessage } from '../shared/types.ts'
 import { getTokens, setTokens, clearTokens, getDaily, setDaily, dropDaily, recordAddedTrack, recordAddedTracks, type DailyPlaylist } from './storage.ts'
 import type { MusicProvider } from './provider.ts'
 
@@ -279,7 +279,7 @@ export class TidalProvider implements MusicProvider {
         const tr = trackById.get(r.id)
         const artists = relIds(tr?.relationships?.artists).map((id) => nameById.get(id)).filter((n): n is string => Boolean(n))
         const album = relIds(tr?.relationships?.albums).map((id) => albumById.get(id)).filter(Boolean)[0] as string | undefined
-        return { id: r.id, title: tr?.attributes?.title as string | undefined, artists, album, rank: i }
+        return { id: r.id, title: tr?.attributes?.title as string | undefined, artists, album, durationMs: isoDurationMs(tr?.attributes?.duration), rank: i }
       })
 
     const match = bestMatch(track, candidates)
@@ -292,10 +292,10 @@ export class TidalProvider implements MusicProvider {
 
   // ── Playlist ops ──────────────────────────────────────────────────────────
 
-  private async createPlaylist(name: string, streamLabel: string): Promise<string> {
+  private async createPlaylist(name: string, streamLabel: string, description = `Captured from ${streamLabel} via Rawk On.`): Promise<string> {
     const doc = await this.api('/playlists', {
       method: 'POST',
-      body: JSON.stringify({ data: { type: 'playlists', attributes: { name, description: `Captured from ${streamLabel} via Rawk On.`, accessType: 'UNLISTED' } } }),
+      body: JSON.stringify({ data: { type: 'playlists', attributes: { name, description, accessType: 'UNLISTED' } } }),
     })
     const created = Array.isArray(doc.data) ? doc.data[0] : doc.data
     if (!created?.id) throw new Error('Playlist creation returned no id.')
@@ -402,6 +402,68 @@ export class TidalProvider implements MusicProvider {
       const ms = Math.round(performance.now() - t0)
       if (DEBUG) console.log(`[rawk-on/tidal] hour "${hourLabel}" — added ${toAdd.length}, dupes ${duplicates}, not found ${notFound.length}, ${ms}ms`)
       return { ok: true, playlistId: daily.id, playlistUrl: this.playlistUrl(daily.id), added: toAdd.length, duplicates, notFound, total: tracks.length, ms }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err), needsAuth: err instanceof NeedsAuthError }
+    }
+  }
+
+  /**
+   * Copy a playlist read off another service's page (Spotify, for now) into a
+   * NEW TIDAL playlist with the same name, in the same order. TIDAL-only on
+   * purpose: it's the one write target that makes sense for "Copy to TIDAL",
+   * whichever provider is active for The Current pages.
+   *
+   * Matches everything first and creates the playlist only if at least one
+   * track matched, so a total miss doesn't leave an empty playlist behind.
+   */
+  async copyPlaylist(
+    name: string,
+    tracks: SourceTrack[],
+    onProgress: (p: Extract<CopyPortMessage, { type: 'progress' }>) => void,
+  ): Promise<CopyPlaylistResult> {
+    const t0 = performance.now()
+    try {
+      if (!(await this.isConnected())) throw new NeedsAuthError('Not connected to TIDAL.')
+      const total = tracks.length
+      let done = 0
+      onProgress({ type: 'progress', phase: 'matching', done, total })
+
+      const matches = await mapLimit(tracks, 2, async (tr) => {
+        const want: TrackInfo = { ...tr, title: stripVersionSuffix(tr.title) }
+        let id: string | null = null
+        try {
+          id = (await this.searchTrackId(want))?.id ?? null
+        } catch (err) {
+          // One bad search shouldn't sink a 300-track copy; auth errors still should.
+          if (err instanceof NeedsAuthError) throw err
+          if (DEBUG) console.warn('[rawk-on/tidal] copy search failed', tr, err)
+        }
+        onProgress({ type: 'progress', phase: 'matching', done: ++done, total })
+        return { tr, id }
+      })
+
+      const notFound: CopyMiss[] = []
+      const ids: string[] = []
+      for (const { tr, id } of matches) {
+        if (id) ids.push(id)
+        else notFound.push({ position: tr.position, title: tr.title, artist: tr.artist })
+      }
+
+      if (!ids.length) {
+        return { ok: true, added: 0, total, notFound, ms: Math.round(performance.now() - t0) }
+      }
+
+      onProgress({ type: 'progress', phase: 'adding', done: 0, total: ids.length })
+      const playlistId = await this.createPlaylist(name, 'Spotify', 'Copied from Spotify with Rawk On.')
+      // addItems sends sequential 20-track chunks, so playlist order is kept.
+      for (let i = 0; i < ids.length; i += 100) {
+        await this.addItems(playlistId, ids.slice(i, i + 100))
+        onProgress({ type: 'progress', phase: 'adding', done: Math.min(i + 100, ids.length), total: ids.length })
+      }
+
+      const ms = Math.round(performance.now() - t0)
+      if (DEBUG) console.log(`[rawk-on/tidal] copy "${name}" — added ${ids.length}/${total}, not found ${notFound.length}, ${ms}ms`)
+      return { ok: true, playlistId, playlistUrl: this.playlistUrl(playlistId), added: ids.length, total, notFound, ms }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err), needsAuth: err instanceof NeedsAuthError }
     }
