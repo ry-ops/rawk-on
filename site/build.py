@@ -45,6 +45,9 @@ SITE = "https://ry-ops.github.io/rawk-on/"
 PRIVACY = SITE + "privacy/"
 REPO = "https://github.com/ry-ops/rawk-on"
 BLOB = REPO + "/blob/main/"
+STORE = S.store_url()      # the listing link, read from the README
+STORE_V = S.store_version()  # the version the store has now; change it in the README
+STORE_BEHIND = STORE_V != S.version()
 TREE = REPO + "/tree/main/"
 BRAND = "ry-ops"
 BRAND_URL = "https://ry-ops.dev"
@@ -572,6 +575,7 @@ def hero() -> str:
 <p class="lede">{html.escape(LEDE)}</p>
 <ul class="cta">
 <li><a class="btn on" href="#add">{art.PLAY}Watch how it works</a></li>
+<li><a class="btn" href="{STORE}">Add to Chrome</a></li>
 <li><a class="btn" href="{REPO}">{STAR}Star on GitHub<span class="n" data-stars="{SLUG}"></span></a></li>
 <li><a class="btn ghost" href="#install">{art.DOWN}Install</a></li>
 </ul>
@@ -701,8 +705,8 @@ def needs_band() -> str:
     lis = (f"<li>{inline(pre[0])}</li>"
            f"<li>{inline(pre[1].split(':')[0])}:<ul>{subs}</ul></li>"
            f"<li>{inline(pre[2])}</li><li>Chrome, on a computer.</li>")
-    body = ('<p class="answer">Chrome, Node to build it, a paid TIDAL or Spotify Premium account, and a free developer '
-            "app on that service, which takes a few minutes to make.</p>"
+    body = ('<p class="answer">Chrome, a paid TIDAL or Spotify Premium account, and a free developer app on that '
+            "service, which takes a few minutes to make. You need Node too if you build the newest version yourself.</p>"
             f'<ul class="plainlist">{lis}</ul>')
     return band(aid, q, 7, "Before you start", body, alt=True)
 
@@ -711,8 +715,17 @@ def install_band() -> str:
     aid, q = QUESTIONS["Build & load"]
     steps = "".join(f"<li>{inline(s)}</li>" for s in S.load_steps())
     body = (
-        '<p class="answer">Rawk On isn\'t in the Chrome Web Store yet, so you build it and load it yourself. It takes '
-        "two commands and two clicks.</p>"
+        (f'<p class="answer">Two ways. <a href="{STORE}">Add to Chrome</a> installs version {STORE_V} from the Chrome Web '
+         "Store, with nothing to build: it adds songs from The Current, one at a time or an hour at a time. Copy to TIDAL "
+         f"and Sync are in {S.version()}, which isn't in the store yet, so for those you build it and load it yourself. "
+         "That takes two commands and two clicks.</p>" if STORE_BEHIND else
+         f'<p class="answer"><a href="{STORE}">Add to Chrome</a> installs version {STORE_V} from the Chrome Web Store, '
+         "with nothing to build. To change the code, build it and load it yourself: two commands and two clicks.</p>")
+        + f'<ul class="cta"><li><a class="btn on" href="{STORE}">Add to Chrome</a></li></ul>'
+        + f'<p class="aside">Use one copy or the other, not both, or The Current\'s cards show two Add buttons. '
+        "Either way, copy the redirect address from Rawk On's Settings: the store copy and one you load yourself have "
+        "different addresses.</p>"
+        + f'<h3 class="sub small">Build {S.version()} yourself</h3>'
         + tutorial("build", art.build_scene(), art.build_scene(narrow=True), art.BUILD_DESC)
         + code_block(f"git clone {REPO}.git\ncd rawk-on\n" + S.build_code(), "bash")
         + f'<ol class="plainlist">{steps}</ol>'
@@ -812,8 +825,11 @@ def browsers_band() -> str:
 
 def store_band() -> str:
     aid, q = QUESTIONS["Chrome Web Store"]
-    body = ('<p class="answer">Not yet. For now you build it and load it unpacked, which the '
-            '<a href="#install">install steps</a> show. When it\'s listed, I\'ll link it here.</p>'
+    body = ((f'<p class="answer">Yes. Version {STORE_V} is in the Chrome Web Store: it adds a song or a whole hour from '
+             f"The Current. Copy to TIDAL and Sync came later, so until the store has {S.version()}, the "
+             '<a href="#install">install steps</a> show how to load it yourself.</p>' if STORE_BEHIND else
+             f'<p class="answer">Yes. Version {STORE_V}, the newest, is in the Chrome Web Store.</p>')
+            + f'<ul class="cta"><li><a class="btn on" href="{STORE}">Add to Chrome</a></li></ul>'
             f'<p class="aside">The packaging notes are in <a href="{BLOB}docs/PUBLISHING.md">docs/PUBLISHING.md</a>; '
             f'the privacy policy the listing needs is <a href="privacy/">on this site</a>.</p>')
     return band(aid, q, 15, "Chrome Web Store", body, alt=True)
@@ -902,10 +918,10 @@ def graph() -> list[dict]:
             "@type": "SoftwareApplication", "@id": APP_ID, "name": NAME, "description": DESC,
             "applicationCategory": "BrowserApplication", "applicationSubCategory": "Chrome extension",
             "operatingSystem": "Any desktop OS with Google Chrome", "softwareVersion": S.version(),
-            "softwareRequirements": "Google Chrome; Node 20+ to build; a paid TIDAL account or Spotify Premium",
-            "downloadUrl": REPO, "installUrl": SITE + "#install", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+            "softwareRequirements": "Google Chrome; a paid TIDAL account or Spotify Premium; Node 20+ to build the newest version",
+            "downloadUrl": REPO, "installUrl": STORE, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
             "isAccessibleForFree": True, "featureList": [t for t, _ in S.features()], "image": SITE + "og.png",
-            "url": SITE, "sameAs": [REPO], "author": {"@id": ORG_ID}, "publisher": {"@id": ORG_ID},
+            "url": SITE, "sameAs": [REPO, STORE], "author": {"@id": ORG_ID}, "publisher": {"@id": ORG_ID},
         },
         {
             "@type": "SoftwareSourceCode", "@id": SITE + "#source", "name": NAME, "codeRepository": REPO,
@@ -1055,8 +1071,9 @@ def llms_txt() -> str:
     return "\n".join([
         f"# {NAME}", "",
         f"> {plain(S.tagline())} {plain(S.tagline_more())}", "",
-        f"Made by ry-ops ({BRAND_URL}). Version {S.version()}. A Chrome Manifest V3 extension in TypeScript. Not in the "
-        f"Chrome Web Store yet: build it (npm install, npm run build) and load dist/ unpacked. Needs a paid TIDAL account "
+        f"Made by ry-ops ({BRAND_URL}). Version {S.version()}. A Chrome Manifest V3 extension in TypeScript. In the "
+        f"Chrome Web Store ({STORE}) at version {STORE_V}; for Copy to TIDAL and Sync, build {S.version()} "
+        f"(npm install, npm run build) and load dist/ unpacked. Needs a paid TIDAL account "
         f"or Spotify Premium, and a developer app on that service. Works with {len(S.streams())} stations from The "
         f"Current's family. Matches on title, artist, album and length; adds nothing when no title matches. No server, "
         f"no analytics. Not affiliated with The Current, TIDAL or Spotify.", "",
@@ -1096,7 +1113,9 @@ def rawkon_json() -> str:
         "name": NAME, "url": SITE, "source": REPO, "version": S.version(), "privacy": PRIVACY,
         "by": {"name": BRAND, "url": BRAND_URL},
         "summary": plain(S.tagline()), "platform": "Chrome Manifest V3 extension",
-        "chrome_web_store": None, "install": "npm install && npm run build, then Load unpacked dist/ in chrome://extensions",
+        "chrome_web_store": {"url": STORE, "version": STORE_V},
+        "install": f"Add to Chrome from the Chrome Web Store ({STORE_V}), or for {S.version()}: npm install && npm run build, "
+                   "then Load unpacked dist/ in chrome://extensions",
         "services": ["TIDAL", "Spotify"], "needs": [plain(p) for p in S.prerequisites()],
         "features": [{"name": t, "what": plain(x)} for t, x in S.features()],
         "stations": [{"slug": s, "name": n} for s, n in S.streams()],
