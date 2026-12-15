@@ -248,6 +248,17 @@ def store_note() -> str:
     return section("Chrome Web Store").strip()
 
 
+def store_url() -> str:
+    """The listing link, from the README's Chrome Web Store section."""
+    return one(r"\[Chrome Web Store\]\((https://chromewebstore\.google\.com/detail/[^)\s]+)\)",
+               section("Chrome Web Store"), "the store link").group(1)
+
+
+def store_version() -> str:
+    """The version the store has now. Change it in the README when the store updates."""
+    return one(r"The store has version \*\*([\d.]+)\*\*", section("Chrome Web Store"), "the store version").group(1)
+
+
 def support() -> str:
     return section("Support").strip()
 

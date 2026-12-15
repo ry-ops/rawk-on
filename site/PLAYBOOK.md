@@ -273,9 +273,12 @@ Each new site meets every line, or says in its pull request why a line doesn't a
 
 ### Divergences (why some lines above don't apply)
 
-- **No store listing to link.** Rawk On isn't in the Chrome Web Store yet, so the page says so
-  plainly, the install band is a build-and-load walkthrough, and `rawk-on.json` carries
-  `"chrome_web_store": null` (a test checks the page never says "Add to Chrome").
+- **The store copy can lag the repo.** Rawk On is in the Chrome Web Store, but the store can hold an
+  older version than `main`. The README's Chrome Web Store section is the one place that gives the
+  listing link and the store's version; `source.py` reads both, and the build fails if either is
+  missing. While the store is behind, the install band offers Add to Chrome first and the build
+  walkthrough for the newest features, and says which features the store copy lacks. When the
+  store catches up, change the version in the README and that copy goes away by itself.
 - **No brand art for the services it connects.** The Current, TIDAL and Spotify are named in text
   only; their pages are redrawn as plain line art in the extension's own colours, and a test keeps
   their names out of every file name and image source.

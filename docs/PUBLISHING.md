@@ -45,6 +45,10 @@ Write step-by-step guides; link from README **and** the extension's Settings pag
 
 ## Phase 2 — Chrome Web Store
 
+> **Published.** Version 1.1.2 is live at
+> <https://chromewebstore.google.com/detail/rawk-on/kipndgkabimjekfjoaomhgnkfcbcbmeb>. The steps to
+> ship 1.3.0 are in [cws-listing.md](cws-listing.md#shipping-130-from-the-stores-112).
+
 - [ ] Register a CWS developer account (one-time **$5**).
 - [ ] Build + zip `dist/` (`npm run build`).
 - [ ] Listing: name, detailed description, category, language, screenshots, promo tile.

@@ -6,6 +6,8 @@
 
 <p align="center"><b>The Current's on-air playlist → a daily TIDAL or Spotify playlist.</b> A Chrome (Manifest V3) extension: add one track at a time, bulk-capture a whole hour block, or copy a Spotify playlist to TIDAL and keep it in sync.</p>
 
+<p align="center"><a href="https://chromewebstore.google.com/detail/rawk-on/kipndgkabimjekfjoaomhgnkfcbcbmeb"><b>Add to Chrome</b></a> · the Chrome Web Store has version 1.1.2, which adds songs from The Current. For <b>Copy to TIDAL</b> and <b>Sync</b>, <a href="#build--load">build and load 1.3.0</a> until the store catches up.</p>
+
 <p align="center"><a href="https://ry-ops.github.io/rawk-on/"><b>ry-ops.github.io/rawk-on</b></a> · animated tutorials for every feature, step-by-step setup, and the song matcher to try in your browser</p>
 
 <p align="center">
@@ -47,6 +49,8 @@ One `MusicProvider` interface, two backends. The content script extracts song ca
 - A developer app for each service: [developer.tidal.com](https://developer.tidal.com) · [developer.spotify.com](https://developer.spotify.com/dashboard).
 
 ## Build & load
+
+No build needed for version 1.1.2: [Add to Chrome](https://chromewebstore.google.com/detail/rawk-on/kipndgkabimjekfjoaomhgnkfcbcbmeb). To get Copy to TIDAL and Sync, build 1.3.0 yourself:
 
 ```bash
 npm install
@@ -123,7 +127,9 @@ If the page DOM changes and buttons stop appearing, the selectors live in one pl
 
 ## Chrome Web Store
 
-See [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-listing.md). The privacy policy is hosted at <https://ry-ops.github.io/rawk-on/privacy/>, rebuilt from the manifest and code on every change ([`public/privacy.html`](public/privacy.html) is the copy that ships with the extension). Add a 1280×800 screenshot, and include the required icon attribution (below) in the listing.
+Rawk On is in the [Chrome Web Store](https://chromewebstore.google.com/detail/rawk-on/kipndgkabimjekfjoaomhgnkfcbcbmeb). The store has version **1.1.2**, which adds a track or a whole hour from The Current. Copy to TIDAL and Sync came in 1.2.0 and 1.3.0, so until the store has 1.3.0, [build and load it yourself](#build--load) to get them. Use one copy or the other, not both, or The Current's cards show two Add buttons. Either way, copy the redirect URI from Rawk On's Settings: the store copy and one you load yourself have different extension IDs, so their redirect URIs differ.
+
+Publishing notes: [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-listing.md). The privacy policy is hosted at <https://ry-ops.github.io/rawk-on/privacy/>, rebuilt from the manifest and code on every change ([`public/privacy.html`](public/privacy.html) is the copy that ships with the extension).
 
 ## Roadmap
 

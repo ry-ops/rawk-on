@@ -170,10 +170,10 @@ class Site(unittest.TestCase):
         data = json.loads((self.out / "rawk-on.json").read_text())
         self.assertEqual(data["version"], S.version())
         self.assertEqual(len(data["stations"]), len(S.streams()))
-        self.assertIsNone(data["chrome_web_store"], "not listed yet, and the site says so")
+        self.assertEqual(data["chrome_web_store"], {"url": S.store_url(), "version": S.store_version()})
         llms = (self.out / "llms.txt").read_text()
         self.assertIn(B.PRIVACY, llms)
-        self.assertIn("Not in the Chrome Web Store yet", llms)
+        self.assertIn(S.store_url(), llms)
 
     def test_social_card(self):
         size = struct.unpack(">II", (HERE / "og.png").read_bytes()[16:24])
@@ -335,10 +335,19 @@ console.log(JSON.stringify(out));
             self.assertIn("isn't made, endorsed or affiliated", text, name)
             self.assertIn("ry-ops.dev", self.html)
 
-    def test_not_in_the_store_is_plain(self):
+    def test_store_link_and_version(self):
+        """The store link and version come from the README, and the page says which features the store copy lacks."""
+        url, store_v = S.store_url(), S.store_version()
+        self.assertTrue(url.startswith("https://chromewebstore.google.com/detail/rawk-on/"))
+        self.assertGreaterEqual(self.html.count(f'href="{url}">Add to Chrome</a>'), 3, "hero, install and store bands")
         text = self.index.visible
-        self.assertIn("isn't in the Chrome Web Store yet", text)
-        self.assertNotRegex(text, r"(?i)install (it )?from the chrome web store|add to chrome")
+        self.assertIn(f"Version {store_v} is in the Chrome Web Store", text)
+        self.assertNotIn("isn't in the Chrome Web Store yet", text)
+        if store_v != S.version():
+            self.assertIn(f"until the store has {S.version()}", text)
+            self.assertIn("Copy to TIDAL and Sync", text)
+        app = next(n for n in graph(self.index) if n.get("@type") == "SoftwareApplication" and n.get("installUrl"))
+        self.assertEqual(app["installUrl"], url)
 
     def test_no_brand_art(self):
         """The Current, TIDAL and Spotify are named in text only; no logo files or brand images."""

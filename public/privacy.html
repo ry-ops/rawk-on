@@ -32,7 +32,7 @@
   no Rawk On servers, accounts, or analytics — your data stays on your device and only travels to the
   music service <em>you</em> choose to connect.</p>
 
-  <h2>What we store</h2>
+  <h2>What Rawk On stores</h2>
   <p>Rawk On keeps the following <strong>locally in your browser</strong> via <code>chrome.storage.local</code>:</p>
   <ul>
     <li>Your <strong>Client ID</strong> for the service you connect (TIDAL and/or Spotify), entered by you in Settings. A client ID is public by design — it is not a secret.</li>
@@ -41,9 +41,9 @@
     <li>A short-lived <strong>cache of that day's playlist IDs</strong>, so a song isn't added twice. You can clear it anytime from Settings → "Clear cached playlists."</li>
     <li>For <strong>Copy to TIDAL</strong>, a list of the Spotify playlists you've copied (<code>copiedPlaylists</code>): each Spotify playlist's ID, the TIDAL playlist it went to, and the TIDAL track IDs it matched and added, so copying the same playlist again adds only new songs.</li>
   </ul>
-  <p>None of this is ever transmitted to us — <strong>we have no servers</strong>.</p>
+  <p>None of this is ever sent to me — <strong>I have no servers</strong>.</p>
 
-  <h2>What we don't collect</h2>
+  <h2>What Rawk On doesn't collect</h2>
   <p>No analytics, no crash reports, no advertising identifiers, no personally identifiable
   information, and no tracking scripts. Rawk On does not sell or share any data.</p>
 
@@ -52,7 +52,7 @@
   <ul>
     <li><strong>TIDAL</strong> (<code>openapi.tidal.com</code>, <code>auth.tidal.com</code>, <code>login.tidal.com</code>) — to authenticate and manage your playlists. <a href="https://tidal.com/privacy" target="_blank" rel="noopener">TIDAL's privacy policy</a> applies.</li>
     <li><strong>Spotify</strong> (<code>api.spotify.com</code>, <code>accounts.spotify.com</code>) — to authenticate and manage your playlists. <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">Spotify's privacy policy</a> applies.</li>
-    <li><strong>The Current</strong> (<code>www.thecurrent.org</code>) — only to read the playlist page you are already viewing in order to show the Add buttons. Nothing is sent to The Current.</li>
+    <li><strong>The Current</strong> (<code>www.thecurrent.org</code>) and <strong>Carbon Sound</strong> (<code>www.carbonsound.fm</code>) — only to read the playlist page you are already viewing in order to show the Add buttons. Nothing is sent to either site.</li>
     <li><strong>Spotify's web player</strong> (<code>open.spotify.com</code>) — only to show a "Copy to TIDAL" button on playlist pages and, when you click it, to read that playlist's song titles, artists, albums and lengths from the page you are viewing so they can be matched on TIDAL. Nothing is sent to Spotify, and no Spotify login is used for this.</li>
   </ul>
 
@@ -60,7 +60,8 @@
   <ul>
     <li><code>storage</code> — to persist your client ID, OAuth tokens, and settings locally.</li>
     <li><code>identity</code> — to open the TIDAL or Spotify OAuth login window via Chrome's identity API.</li>
-    <li><strong>Host access</strong> — to the TIDAL/Spotify auth and API domains above (to log in and add songs) to <code>thecurrent.org</code> (to add the Add buttons on the playlist page), and to <code>open.spotify.com</code> (to add the Copy to TIDAL button on playlist pages).</li>
+    <li><code>webNavigation</code> — TIDAL's login runs in a normal tab, so its bot check can work. This permission lets Rawk On see that tab land on its own redirect address and read the one-time login code from it. It listens only while you log in, and only for that address.</li>
+    <li><strong>Host access</strong> — to the TIDAL/Spotify auth and API domains above (to log in and add songs), to <code>thecurrent.org</code> and <code>carbonsound.fm</code> (to add the Add buttons on the playlist page), and to <code>open.spotify.com</code> (to add the Copy to TIDAL button on playlist pages and read the songs of the playlist you're viewing when you click it).</li>
   </ul>
 
   <h2>Removing your data</h2>
