@@ -1,7 +1,7 @@
 {
   "name": "rawk-on",
-  "version": "1.1.2",
-  "description": "Hover a song on any of The Current's streams (or Carbon Sound) and add it to a daily TIDAL or Spotify playlist.",
+  "version": "1.2.0",
+  "description": "Add songs from The Current's streams to a daily TIDAL or Spotify playlist, and copy Spotify playlists to TIDAL.",
   "type": "module",
   "scripts": {
     "dev": "vite",

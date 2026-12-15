@@ -22,6 +22,7 @@
 - **Add an hour** — click **Add hour** on a block (e.g. `9 AM–10 AM`) to bulk-add every song to its own playlist.
 - **The right song, not just the popular one** — candidates are scored; if nothing matches the title, it adds **nothing** rather than the wrong track.
 - **Your choice of service** — switch between TIDAL and Spotify anytime. Each keeps its own login and its own daily playlists, so you can bounce back and forth with no re-login and nothing to reset.
+- **Copy a Spotify playlist to TIDAL** — open any playlist on [open.spotify.com](https://open.spotify.com) and click 🤘 **Copy to TIDAL**. It reads the songs off the page, matches each one on TIDAL, and builds a new TIDAL playlist with the same name, in the same order. No Spotify developer app or Spotify login needed.
 - **Resilient** — backs off and retries on rate limits (HTTP 429), and handles The Current's full stream family (Radio Heartland, Purple Current, Carbon Sound, …), each scoped to its own daily playlist.
 
 ## How it's built
@@ -30,7 +31,7 @@
   <img src="docs/architecture.svg" width="100%" alt="A content script on thecurrent.org extracts song cards and shows Add buttons, messages the MV3 service worker, which routes to the active provider — TIDAL (JSON:API) or Spotify (REST) — each doing PKCE auth, search and playlist writes; shared/match.ts scores candidates and chrome.storage.local holds per-provider tokens and the daily-playlist cache.">
 </p>
 
-One `MusicProvider` interface, two backends. The content script extracts song cards and renders the Add pills; the MV3 service worker routes messages to whichever provider is active; `shared/match.ts` does the title+artist+album scoring; `chrome.storage.local` keeps per-provider tokens and the daily-playlist cache.
+One `MusicProvider` interface, two backends. The content script extracts song cards and renders the Add pills; the MV3 service worker routes messages to whichever provider is active; `shared/match.ts` does the title+artist+album scoring; `chrome.storage.local` keeps per-provider tokens and the daily-playlist cache. A second content script on `open.spotify.com` reads playlist pages for **Copy to TIDAL** and talks to the worker over a port, so progress can stream back while a long playlist is matched.
 
 > **Privacy:** auth is Authorization Code + **PKCE** (the public-client flow) for both services. The only credential is the **client ID**, which is public by design — no secret ships in the bundle. Client IDs are entered at runtime; OAuth tokens live in `chrome.storage.local` (same risk profile as a logged-in session cookie).
 
@@ -75,6 +76,21 @@ Open <https://www.thecurrent.org/playlist/the-current>:
 - Hover a card → 🤘 **Add** (the toast shows the matched title + time).
 - Click **Add hour** in any hour header → the whole hour lands in its own playlist.
 
+### Copy a Spotify playlist to TIDAL
+
+1. Connect **TIDAL** once (Settings → **TIDAL** tab → **Log in**). You can switch the active service back to Spotify afterwards; the TIDAL login stays, and Copy to TIDAL always writes to TIDAL.
+2. Open a playlist on [open.spotify.com](https://open.spotify.com), e.g. `https://open.spotify.com/playlist/…`.
+3. Click 🤘 **Copy to TIDAL** next to the Play button (it floats top-right if Spotify moves that bar).
+
+What happens:
+
+- **Reading** — Spotify's web player only keeps the rows near your screen on the page, so Rawk On scrolls the list from the top and collects every row, checking against the playlist's own song count. It scrolls back to the top when it's done.
+- **Matching** — each song goes through the same title + artist + album scoring as the Add buttons, plus the track's **length** as a tie-breaker. Spotify's ` - Remastered 2011` style suffixes are dropped before searching. If nothing matches a title, that song is left out rather than swapped for the wrong one.
+- **Writing** — a new, unlisted TIDAL playlist named after the Spotify one, songs in the same order. If nothing matches at all, no playlist is created.
+- **The misses** — a card lists every song that didn't match (numbered by its spot in the Spotify playlist), with a **Copy missing list** button. Podcast episodes and local files are skipped and counted.
+
+Every click makes a **new** playlist; it doesn't update one made earlier.
+
 **Maintenance:** Settings → **Clear cached playlists** (per service, two-click confirm) for when you've deleted a daily playlist on the service and want a fresh one. Your login isn't affected.
 
 ## Debugging
@@ -83,8 +99,11 @@ Flip `DEBUG = true` in `src/shared/config.ts` to log every request in the servic
 
 - `await rawkSearch('artist title')` — in the **service-worker** console, prints ranked results for the active provider.
 - `__tidalPoolSelfTest()` — in the **page** console, checks the DOM selectors.
+- `__rawkSpotifySelfTest()` — on a Spotify playlist page, prints the playlist name, the expected song count and the rows it can read right now, without scrolling or touching TIDAL.
 
-If the page DOM changes and buttons stop appearing, the selectors live in one place: [`src/content/selectors.ts`](src/content/selectors.ts).
+Both page helpers live in the extension's isolated world: in DevTools, pick **Rawk On** in the console's context dropdown (it says `top` by default) before calling them.
+
+If the page DOM changes and buttons stop appearing, the selectors live in one place per site: [`src/content/selectors.ts`](src/content/selectors.ts) (The Current) and [`src/content/spotify-selectors.ts`](src/content/spotify-selectors.ts) (Spotify).
 
 ## Chrome Web Store
 
@@ -95,6 +114,8 @@ See [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-
 **Metal Hand** icon by **Berkah Icon** from the [Noun Project](https://thenounproject.com/icon/metal-hand-1200426/) (#1200426, CC BY). The same attribution appears in the Chrome Web Store listing.
 
 ## Changelog
+
+**v1.2.0** — **Copy to TIDAL** on Spotify playlist pages: reads the playlist from the page (no Spotify developer app or login), matches each song on TIDAL with title + artist + album + length, and creates a new TIDAL playlist in the same order, listing any misses. Track length is now a tie-breaker in matching for sources that show it. See [ADR 0002](docs/adr/0002-read-spotify-playlists-from-the-page.md).
 
 **v1.1.2** — Fixed TIDAL search (migrated to `GET /searchSuggestions?filter[query]=…&include=directHits` after TIDAL retired the old path-parameter endpoint); fixed stream misdetection on The Current's Next.js client-side routing (active stream re-detected from the live URL on every add); add-track failures now log full details to the page console.
 

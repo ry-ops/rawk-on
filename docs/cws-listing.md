@@ -97,6 +97,7 @@ per-stream playlist on the user's own TIDAL or Spotify account.
 | `host: www.carbonsound.fm` | Same, for Carbon Sound's playlist page (a sister MPR stream using the same template). |
 | `host: openapi.tidal.com, auth.tidal.com, login.tidal.com` | Authenticate with TIDAL and add tracks to the user's playlists. |
 | `host: api.spotify.com, accounts.spotify.com` | Authenticate with Spotify and add tracks to the user's playlists. |
+| `content script: open.spotify.com` | Show a "Copy to TIDAL" button on Spotify playlist pages and, on click, read that playlist's titles/artists/albums/lengths from the page the user is viewing so they can be matched on TIDAL. No Spotify API or login is used. |
 
 **Remote code:** No — all code is bundled in the package; nothing is loaded remotely.
 

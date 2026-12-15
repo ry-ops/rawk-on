@@ -1,3 +1,4 @@
+import { COPY_PORT, type CopyPortRequest, type CopyPortMessage } from '../shared/types.ts'
 import type { Message, AddTrackResult, AddHourResult, AuthResult, RedirectUriResult, SearchDebugResult, ClearCacheResult } from '../shared/types.ts'
 import { getSettings } from '../shared/settings.ts'
 import { TidalProvider } from './tidal-provider.ts'
@@ -7,8 +8,10 @@ import type { MusicProvider } from './provider.ts'
 
 type Response = AddTrackResult | AddHourResult | AuthResult | RedirectUriResult | SearchDebugResult | ClearCacheResult
 
+const tidal = new TidalProvider()
+
 const providers: Record<string, MusicProvider> = {
-  tidal: new TidalProvider(),
+  tidal,
   spotify: new SpotifyProvider(),
 }
 
@@ -79,6 +82,24 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
     sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) })
   })
   return true
+})
+
+// "Copy to TIDAL" from a Spotify playlist page. A port rather than one
+// sendMessage so progress can stream back while a long playlist is matched;
+// port traffic also keeps the MV3 worker awake for the length of the copy.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== COPY_PORT) return
+  let open = true
+  port.onDisconnect.addListener(() => { open = false })
+  const post = (msg: CopyPortMessage): void => {
+    if (open) port.postMessage(msg)
+  }
+  port.onMessage.addListener((req: CopyPortRequest) => {
+    if (req?.type !== 'COPY_PLAYLIST') return
+    void tidal
+      .copyPlaylist(req.name, req.tracks, post)
+      .then((result) => post({ type: 'result', result }))
+  })
 })
 
 // Diagnostic: run `await rawkSearch('Death Cab for Cutie Riptides')` from the
