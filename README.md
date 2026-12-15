@@ -109,6 +109,10 @@ If the page DOM changes and buttons stop appearing, the selectors live in one pl
 
 See [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-listing.md). Host [`public/privacy.html`](public/privacy.html), add a 1280×800 screenshot, and include the required icon attribution (below) in the listing.
 
+## Support
+
+Rawk On is something I build and maintain on my own. If it's useful to you, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/ry-ops) or [buy me a coffee on Ko-fi](https://ko-fi.com/ryops). Stars and bug reports help too.
+
 ## Credits
 
 **Metal Hand** icon by **Berkah Icon** from the [Noun Project](https://thenounproject.com/icon/metal-hand-1200426/) (#1200426, CC BY). The same attribution appears in the Chrome Web Store listing.
