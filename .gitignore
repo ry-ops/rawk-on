@@ -7,3 +7,7 @@ extension-private-key.pem
 
 # build artifacts
 *.zip
+
+# Site build
+__pycache__/
+_site/

@@ -1,0 +1,286 @@
+/* Rawk On's own accent and the pieces the shared ry-ops stylesheet doesn't cover.
+   One accent per project (ry-ops house rule): the red of the extension's own "Added ✓" pill, the
+   colour a song turns once it's in your playlist. It marks the path a song takes; everything else
+   rides the page's ink. No animation lives here: motion is the SMIL in the SVG (begin="indefinite"),
+   started by site.js. Real objects (the radio's playlist page, the web player, the pill and toasts,
+   the Chrome pages) keep fixed colours in both themes; their labels and lanes follow the theme. */
+:root{
+  --accent:light-dark(#c0261b,#ff6a5c);
+  --accent-ink:light-dark(#a11f16,#ff8a7e);
+  --accent-wash:light-dark(#f7dcd8,#3b1a17);
+}
+
+/* Phones: at least 20 px of margin either side, and clear of the iPhone's rounded corners and notch
+   in landscape (viewport-fit=cover). Tablet 28 px, desktop 32 px. */
+.wrap{padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+@media (min-width:700px){.wrap{padding-inline:max(28px,env(safe-area-inset-left),env(safe-area-inset-right))}}
+@media (min-width:1100px){.wrap{padding-inline:max(32px,env(safe-area-inset-left),env(safe-area-inset-right))}}
+.foot{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+
+/* The header's mark: the extension's own horns, drawn in the page's ink */
+.logo{display:inline-block;width:26px;height:26px;background:currentColor;flex:none;
+  -webkit-mask:url(horns.png) center/contain no-repeat;mask:url(horns.png) center/contain no-repeat}
+
+/* Hero */
+.facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.facts b span{display:inline;font:inherit;color:inherit;margin:0;line-height:inherit}
+@media (max-width:900px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts li:nth-child(n){padding-left:0;border-right:0}}
+.heroart{background:linear-gradient(160deg,var(--desk),var(--panel) 70%)}
+.lab{display:flex;align-items:flex-start;gap:10px;margin:22px 0 0;font-size:14.5px;color:var(--stone)}
+.lab .mark{width:18px;height:20px;color:var(--ink);flex:none;margin-top:1px}
+.lab a{color:var(--ink)}
+.badge{display:inline-block;font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;padding:6px 9px;
+  border:1px solid var(--accent);color:var(--accent-ink);border-radius:999px;margin-left:8px;vertical-align:3px}
+
+/* Cards: six features, two rows of three */
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards li:nth-child(odd){padding-left:0;border-left:0}.cards li:nth-child(even){padding-left:22px;border-left:1px solid var(--rule)}}
+@media (max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.cards li,.cards li:nth-child(even){padding-left:0;border-left:0}
+  .cards li{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:14px;padding:16px 0}
+  .cards li .n{display:none}.cards li .ico{grid-row:1/3;margin:2px 0 0}.cards li h3{margin-top:0}.cards li p{margin-bottom:0}}
+.ico .a{stroke:var(--accent)}
+
+/* Plain lists and tables */
+.plainlist{margin:16px 0 18px;padding-left:1.2rem;display:grid;gap:.7rem;color:var(--ink2);max-width:75ch}
+.warn.note{border-style:dashed}
+.tbl td code{white-space:nowrap}
+@media (max-width:700px){.tbl th[scope=row]{white-space:normal}.tbl th,.tbl td{padding-right:10px}.tbl td code{white-space:normal}}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:30px}
+@media (max-width:860px){.cols2{grid-template-columns:minmax(0,1fr);gap:28px}}
+.cols2 h3{font-size:20px;margin:0 0 10px}
+.ticks{list-style:none;margin:1.2rem 0 1.5rem;padding:0;display:grid;gap:.6rem;max-width:80ch}
+.ticks li{position:relative;padding-left:1.8rem;color:var(--ink2)}
+.ticks li::before{content:"";position:absolute;left:0;top:.15em;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--accent);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center/70% no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center/70% no-repeat}
+pre:has(>.copy){padding-right:86px}
+.inline-steps{margin:18px 0 0;padding-left:1.4rem;display:grid;gap:.55rem;color:var(--ink2);max-width:78ch}
+
+/* Tutorials: the picture beside its steps. Each step is a button; pressing it seeks the picture to
+   that moment (site.js). While the scene plays, the step that's on screen is lit. With no JavaScript
+   the steps are a plain numbered list and the picture shows its last frame. */
+.tut{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start;margin-top:30px}
+@media (max-width:1000px){.tut{grid-template-columns:minmax(0,1fr)}}
+.tut .routeart{margin:0}
+.tsteps{list-style:none;counter-reset:st;margin:0;padding:0;display:grid;gap:6px}
+.tsteps li{counter-increment:st}
+.tsteps button,.tsteps .st{all:unset;box-sizing:border-box;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;width:100%;
+  padding:11px 12px;border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink2);font:400 15px/1.45 var(--sans);cursor:pointer}
+.tsteps .st{cursor:default}
+.tsteps button::before,.tsteps .st::before{content:counter(st);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  border:1px solid var(--rule);font:600 12.5px/1 var(--mono);color:var(--stone)}
+.tsteps button:hover{border-color:var(--ink)}
+.tsteps button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tsteps button[aria-current=step]{border-color:var(--accent);background:var(--accent-wash);color:var(--ink)}
+.tsteps button[aria-current=step]::before{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepbar{display:flex;gap:8px;align-items:center;margin:12px 0 0}
+.stepbar button{font:500 12px/1 var(--mono);padding:8px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--ink2);cursor:pointer}
+.stepbar button:hover{border-color:var(--ink);color:var(--ink)}
+.stepbar .live{font:400 13px/1.4 var(--sans);color:var(--stone)}
+html:not(.js) .stepbar,html.still .stepbar{display:none}
+@media (prefers-reduced-motion:reduce){.stepbar{display:none}}
+
+/* The matcher: try it yourself */
+.matcher{margin-top:28px;border:1px solid var(--rule);border-radius:18px;background:var(--panel);padding:22px}
+.matcher fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.matcher fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.matcher fieldset{grid-template-columns:minmax(0,1fr)}}
+.matcher legend{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--stone);margin-bottom:12px}
+.matcher label{display:grid;gap:6px;font:500 13px var(--sans);color:var(--stone)}
+.matcher input{font:400 16px var(--sans);padding:9px 11px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
+.matcher input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.presets button{font:500 13px/1 var(--sans);padding:9px 13px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--ink2);cursor:pointer}
+.presets button[aria-pressed=true]{border-color:var(--accent);color:var(--accent-ink)}
+.scores{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+.scores th,.scores td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.scores th{font:600 11.5px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--stone)}
+.scores td.num{font:500 14px var(--mono);text-align:right;white-space:nowrap}
+.scores tr.win td{color:var(--ink)}
+.scores tr.win td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.scores .pick{font:600 11px/1 var(--mono);text-transform:uppercase;color:#fff;background:var(--accent);border-radius:999px;padding:4px 7px;margin-left:6px}
+.scores tr.out td{color:var(--stone)}
+.verdict{margin:14px 0 0;font:500 16px/1.5 var(--sans);color:var(--ink)}
+.wtable{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;list-style:none;font:500 13px var(--mono);color:var(--stone)}
+.wtable b{color:var(--ink)}
+@media (max-width:640px){.scores .hide-s{display:none}}
+
+/* Privacy page */
+.doc{max-width:75ch}
+.doc h2{font-size:24px;margin:2.2rem 0 .6rem}
+.doc table{width:100%}
+
+/* ---- The art -------------------------------------------------------------------------------- */
+.art{font-family:var(--sans)}
+.art .bg{fill:transparent}
+.art .cap{font:500 13px var(--sans);fill:var(--stone)}
+.art .lineart *{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.art .lineart .dial{fill:var(--accent);stroke:none}
+.art .wave{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
+.art .flow{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
+.art .pulse{fill:var(--accent)}
+.art .ripple{fill:none;stroke:var(--accent);stroke-width:2.4}
+.art .cursor{fill:#fff;stroke:#161514;stroke-width:1.3;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.art .tickline{stroke:var(--rule);stroke-width:2;fill:none}
+.art .tickfill{stroke:var(--accent);stroke-width:2;fill:none}
+.art .tickring{fill:var(--bg);stroke:var(--rule);stroke-width:2}
+.art .tickdot{fill:var(--accent)}
+.art .tickval{font:650 15px var(--mono);fill:var(--accent-ink)}
+.art .ticklabel{font:500 13px var(--sans);fill:var(--stone)}
+
+/* a browser window: always a light page (the radio's playlist, Chrome's own pages) */
+.art .winshadow{fill:#000;opacity:.12}
+.art .winbody{fill:#ffffff;stroke:#d6d3cc}
+.art .winbar{fill:#ecebe7}
+.art .windot{fill:#c9c6bf}
+.art .winurl{fill:#ffffff;stroke:#d6d3cc}
+.art .winurlt{font:500 12px var(--mono);fill:#55534e}
+.art .win.dark .winbody{fill:#121212;stroke:#2b2b2b}
+.art .win.dark .winbar{fill:#1f1f1f}
+.art .win.dark .windot{fill:#3a3a3a}
+.art .win.dark .winurl{fill:#2a2a2a;stroke:#2a2a2a}
+.art .win.dark .winurlt{fill:#b3b3b3}
+
+/* the radio's playlist page */
+.art .pghead{font:700 22px var(--sans);fill:#161514}
+.art .pghour{font:700 17px var(--sans);fill:#161514}
+.art .pgdate,.art .pgsmall{font:500 13px var(--sans);fill:#6b6962}
+.art .cardbg{fill:#f6f5f1;stroke:#e2dfd8}
+.art .cover{fill:#d9d5cc}
+.art .coverdisc{fill:none;stroke:#b8b3a8;stroke-width:1.5}
+.art .pgtime{font:500 11.5px var(--mono);fill:#6b6962}
+.art .pgtitle{font:700 15px var(--sans);fill:#161514}
+.art .pgtitle.sm{font-size:14px}
+.art .pgartist{font:500 13px var(--sans);fill:#3d3c39}
+.art .pgalbum{font:italic 400 12.5px var(--sans);fill:#6b6962}
+.art .rowtick{fill:#da291c}
+
+/* the extension's own pill and toasts (src/content/ui.ts) */
+.art .pilltxt{font:600 14px var(--sans);fill:#ffffff}
+.art .spinr{fill:none;stroke:#ffffff;stroke-opacity:.3;stroke-width:2.4}
+.art .spin{fill:none;stroke:#ffffff;stroke-width:2.4;stroke-linecap:round}
+.art .toasttxt{font:500 13.5px var(--sans);fill:#ffffff}
+.art .toasttxt .b,.art .rchead .b{font-weight:700}
+
+/* a playlist on the music service: no service's look, just a list in the page's theme */
+.art .plbg{fill:var(--panel);stroke:var(--rule)}
+.art .plwhere{font:650 11px var(--mono);letter-spacing:.08em;fill:var(--stone)}
+.art .plname{font:700 15px var(--sans);fill:var(--ink)}
+.art .plcov{fill:var(--clay2)}
+.art .plcov.new{fill:var(--accent)}
+.art .pltitle{font:650 13px var(--sans);fill:var(--ink)}
+.art .plartist{font:400 12px var(--sans);fill:var(--stone)}
+.art .plnew{fill:var(--accent)}
+.art .plmore{font:500 13px var(--sans);fill:var(--stone)}
+
+/* a dark web player: neutral greys, no brand colour */
+.art .covernote{fill:none;stroke:#ffffff;stroke-opacity:.7;stroke-width:3;stroke-linecap:round}
+.art .covernotef{fill:#ffffff;fill-opacity:.7}
+.art .plyk{font:700 11px var(--sans);letter-spacing:.06em;fill:#b3b3b3}
+.art .plyh{font:800 26px var(--sans);fill:#ffffff}
+.art .plys{font:500 13px var(--sans);fill:#b3b3b3}
+.art .plybtn{fill:#ffffff}
+.art .plytri{fill:#121212}
+.art .plyn{font:500 12.5px var(--mono);fill:#a7a7a7}
+.art .plyt{font:600 14px var(--sans);fill:#ffffff}
+.art .plya{font:400 12px var(--sans);fill:#a7a7a7}
+.art .plyhl{fill:#ffffff;fill-opacity:.08}
+
+/* the result card the extension shows on the web player */
+.art .rcbg{fill:#1c1c1c;stroke:#333333}
+.art .rchead{font:600 15px var(--sans);fill:#ffffff}
+.art .rchead .a{fill:#ff8a7e;text-decoration:underline}
+.art .rcsub{font:400 13px var(--sans);fill:#b3b3b3}
+.art .rcmiss{font:400 13px var(--mono);fill:#e0e0e0}
+.art .rcbtn{fill:none;stroke:#555555}
+.art .rcbtnt{font:600 12.5px var(--sans);fill:#ffffff}
+
+/* a terminal and Chrome's own pages */
+.art .termbg{fill:#161514}
+.art .termdot{fill:#3a3733}
+.art .tm{font:500 13px var(--mono);fill:#ece9e1}
+.art .tm.out{fill:#a8a49b}
+.art .tm.ok{fill:#8cc29a}
+.art .folder{fill:#e9c46a;stroke:#b8932f;stroke-width:1}
+.art .folder.sm{stroke-width:.8}
+.art .sw.off{fill:#c9c6bf}
+.art .sw.on{fill:#1a73e8}
+.art .swk{fill:#ffffff}
+.art .xbtn{fill:#ffffff;stroke:#c9c6bf}
+.art .xbtn.hot{stroke:#1a73e8}
+.art .xbtnt{font:600 13px var(--sans);fill:#1a5bc4}
+.art .dlg{fill:#ffffff;stroke:#c9c6bf;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
+.art .dlgt{font:700 14px var(--sans);fill:#161514}
+.art .dlgrow{fill:#dbe7fb}
+.art .dlgf{font:500 13px var(--sans);fill:#161514}
+.art .xcard{fill:#ffffff;stroke:#d6d3cc}
+.art .xname{font:700 16px var(--sans);fill:#161514}
+.art .xver{font:500 13px var(--mono);fill:#6b6962}
+.art .xdesc{font:400 12.5px var(--sans);fill:#3d3c39}
+.art .xid{font:500 11px var(--mono);fill:#6b6962}
+
+/* the extension's Settings page, and a generic developer dashboard */
+.art .sethead{font:800 20px var(--sans);fill:#161514}
+.art .sech{font:700 13px var(--sans);fill:#161514}
+.art .tab{fill:#ffffff;stroke:#c9c6bf}
+.art .tab.on{fill:#ffffff}
+.art .tab.sel{fill:#161514;stroke:#161514}
+.art .tabt{font:600 13px var(--sans);fill:#3d3c39}
+.art .tabt.sel{fill:#ffffff}
+.art .setlbl{font:500 13px var(--sans);fill:#3d3c39}
+.art .setlbl.ok{fill:#1e7b3a}
+.art .field{fill:#ffffff;stroke:#c9c6bf}
+.art .fieldph{font:400 13px var(--sans);fill:#9a978f}
+.art .fieldt{font:500 11px var(--mono);fill:#161514}
+.art .sbtn{fill:#f2f0e9;stroke:#c9c6bf}
+.art .sbtn.pri{fill:#161514;stroke:#161514}
+.art .sbtnt{font:600 12.5px var(--sans);fill:#161514}
+.art .sbtnt.pri{fill:#ffffff}
+.art .okmsg{font:600 12.5px var(--sans);fill:#1e7b3a}
+.art .codebox{fill:#f2f0e9;stroke:#e2dfd8}
+.art .codet{font:500 11px var(--mono);fill:#161514}
+.art .dot.off{fill:#b9b5ac}
+.art .dot.on{fill:#2e9e4f}
+
+/* stations, how it's built, the road */
+.art .dialbox{fill:var(--panel);stroke:var(--rule)}
+.art .dialline{stroke:var(--clay2);stroke-width:2;fill:none}
+.art .dialtick{stroke:var(--stone);stroke-width:2;stroke-linecap:round}
+.art .dialn{font:500 12px var(--mono);fill:var(--stone)}
+.art .needle{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.art .needlek{fill:var(--accent)}
+.art .dialnow{font:700 22px var(--sans);fill:var(--ink)}
+.art .dialpl{font:500 14px var(--mono);fill:var(--accent-ink)}
+.art .wire{fill:none;stroke:var(--rule);stroke-width:2}
+.art .node rect{fill:var(--panel);stroke:var(--rule)}
+.art .node .lit{fill:none;stroke:var(--accent);stroke-width:2}
+.art .boxtitle{font:700 14px var(--sans);fill:var(--ink)}
+.art .boxline{font:500 12px var(--mono);fill:var(--stone)}
+.art .roadfar{fill:none;stroke:var(--rule);stroke-width:6;stroke-linecap:round}
+.art .road{fill:none;stroke:var(--ink2);stroke-width:2.5;stroke-dasharray:1000}
+.art .mile{fill:var(--bg);stroke:var(--ink2);stroke-width:2.5}
+.art .mile.done{fill:var(--accent);stroke:var(--accent)}
+.art .milet{font:700 16px var(--sans);fill:var(--ink)}
+.art .miles{font:500 13px var(--mono);fill:var(--stone)}
+
+/* Phones: the narrow art is drawn 440 wide and shown at about 350-390 px, so its type steps up */
+.art.narrow .cap,.art.narrow .ticklabel,.art.narrow .plartist,.art.narrow .pgartist,.art.narrow .setlbl,.art.narrow .plmore{font-size:15px}
+.art.narrow .pltitle,.art.narrow .pgtitle,.art.narrow .rcsub{font-size:15px}
+.art.narrow .boxline{font-size:13px}
+.art.narrow .toasttxt,.art.narrow .pilltxt,.art.narrow .plyt,.art.narrow .rchead{font-size:15px}
+.art.narrow .boxtitle,.art.narrow .milet{font-size:17px}
+.art.narrow .miles,.art.narrow .tm,.art.narrow .rcmiss{font-size:14px}
+
+/* the shared stylesheet sets fill-box for its own art; Rawk On's translates are in scene units */
+.art g,.art path,.art rect,.art circle{transform-box:view-box}
+html:not(.js) .tsteps button{pointer-events:none}
+html:not(.js) .stepbar{display:none}
+.releases{list-style:none;margin:28px 0 0;padding:0;border-left:2px solid var(--rule)}
+.releases li{position:relative;padding:0 0 22px 24px}
+.releases li::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.releases li:first-child::before{background:var(--accent)}
+.releases time{font:500 12.5px/1 var(--mono);color:var(--stone)}
+.releases h3{margin:6px 0 4px;font:650 18px/1.2 var(--mono)}
+.releases p{margin:0;max-width:72ch}
+.cards>li:last-child:nth-child(3n+1){grid-column:1/-1}

@@ -6,6 +6,8 @@
 
 <p align="center"><b>The Current's on-air playlist → a daily TIDAL or Spotify playlist.</b> A Chrome (Manifest V3) extension: add one track at a time, bulk-capture a whole hour block, or copy a Spotify playlist to TIDAL and keep it in sync.</p>
 
+<p align="center"><a href="https://ry-ops.github.io/rawk-on/"><b>ry-ops.github.io/rawk-on</b></a> · animated tutorials for every feature, step-by-step setup, and the song matcher to try in your browser</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-MV3%20extension-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
   <img src="https://img.shields.io/badge/TIDAL-%E2%9C%93-000000?logo=tidal&logoColor=white" alt="TIDAL">
@@ -56,6 +58,8 @@ npm run build        # type-checks, then emits dist/
 
 (`npm run dev` runs an HMR dev server for iterating.)
 
+Watch it first: the [install walkthrough](https://ry-ops.github.io/rawk-on/#install) animates each step, from `npm install` to the card in `chrome://extensions`.
+
 ## Connect your music service (one-time)
 
 1. Click the extension icon → **Settings & login**.
@@ -64,7 +68,7 @@ npm run build        # type-checks, then emits dist/
 4. In the developer portal, open your app, add that exact URI to its **Redirect URIs**, and **Save**. (Login fails until you do.)
 5. Back in Settings, enter your **Client ID**, **Save**, then **Log in**.
 
-Step-by-step guides: **[Connect Spotify](docs/setup-spotify.md)** · **[Connect TIDAL](docs/setup-tidal.md)**.
+Step-by-step guides: **[Connect Spotify](docs/setup-spotify.md)** · **[Connect TIDAL](docs/setup-tidal.md)** · **[animated walkthrough](https://ry-ops.github.io/rawk-on/#connect)**.
 
 > Log in with your **listening** account — it's the one whose playlists get created. A pinned `key` in `manifest.config.ts` keeps the extension ID (and redirect URI) constant across reloads and machines.
 
@@ -76,6 +80,8 @@ Open <https://www.thecurrent.org/playlist/the-current>:
 
 - Hover a card → 🤘 **Add** (the toast shows the matched title + time).
 - Click **Add hour** in any hour header → the whole hour lands in its own playlist.
+
+Animated tutorials, one step at a time: [add a song](https://ry-ops.github.io/rawk-on/#add) · [add an hour](https://ry-ops.github.io/rawk-on/#hour) · [copy a playlist](https://ry-ops.github.io/rawk-on/#copy) · [sync it](https://ry-ops.github.io/rawk-on/#sync).
 
 ### Copy a Spotify playlist to TIDAL
 
@@ -117,7 +123,7 @@ If the page DOM changes and buttons stop appearing, the selectors live in one pl
 
 ## Chrome Web Store
 
-See [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-listing.md). Host [`public/privacy.html`](public/privacy.html), add a 1280×800 screenshot, and include the required icon attribution (below) in the listing.
+See [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-listing.md). The privacy policy is hosted at <https://ry-ops.github.io/rawk-on/privacy/>, rebuilt from the manifest and code on every change ([`public/privacy.html`](public/privacy.html) is the copy that ships with the extension). Add a 1280×800 screenshot, and include the required icon attribution (below) in the listing.
 
 ## Roadmap
 
