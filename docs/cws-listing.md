@@ -103,7 +103,8 @@ per-stream playlist on the user's own TIDAL or Spotify account.
 
 **Data usage / privacy practices** (check these in the form)
 - Does NOT collect or use data for: analytics, advertising, personalization, credit, sale.
-- The only stored items (client ID, OAuth tokens, settings, a daily playlist-ID cache)
+- The only stored items (client ID, OAuth tokens, settings, a daily playlist-ID cache,
+  and links from copied Spotify playlists to their TIDAL playlists)
   live in `chrome.storage.local` on the user's device and are never sent to the developer.
 - Authentication and playlist data are exchanged **directly** with TIDAL/Spotify under
   their own privacy policies.

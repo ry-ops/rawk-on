@@ -39,6 +39,7 @@
     <li>The <strong>OAuth access and refresh tokens</strong> issued when you log in, used to add songs to your playlists. Stored per service (<code>tidalTokens</code>, <code>spotifyTokens</code>).</li>
     <li>Your <strong>settings</strong> (<code>rawkOnSettings</code>) — which service is active.</li>
     <li>A short-lived <strong>cache of that day's playlist IDs</strong>, so a song isn't added twice. You can clear it anytime from Settings → "Clear cached playlists."</li>
+    <li>For <strong>Copy to TIDAL</strong>, a list of the Spotify playlists you've copied (<code>copiedPlaylists</code>): each Spotify playlist's ID, the TIDAL playlist it went to, and the TIDAL track IDs it matched and added, so copying the same playlist again adds only new songs.</li>
   </ul>
   <p>None of this is ever transmitted to us — <strong>we have no servers</strong>.</p>
 

@@ -1,12 +1,12 @@
 import { COPY_PORT, type CopyPortRequest, type CopyPortMessage } from '../shared/types.ts'
-import type { Message, AddTrackResult, AddHourResult, AuthResult, RedirectUriResult, SearchDebugResult, ClearCacheResult } from '../shared/types.ts'
+import type { Message, AddTrackResult, AddHourResult, AuthResult, RedirectUriResult, SearchDebugResult, ClearCacheResult, CopyLinkResult } from '../shared/types.ts'
 import { getSettings } from '../shared/settings.ts'
 import { TidalProvider } from './tidal-provider.ts'
 import { SpotifyProvider } from './spotify-provider.ts'
-import { clearDaily, purgeLegacyDaily } from './storage.ts'
+import { clearDaily, purgeLegacyDaily, getCopyLink, copyLinkKey } from './storage.ts'
 import type { MusicProvider } from './provider.ts'
 
-type Response = AddTrackResult | AddHourResult | AuthResult | RedirectUriResult | SearchDebugResult | ClearCacheResult
+type Response = AddTrackResult | AddHourResult | AuthResult | RedirectUriResult | SearchDebugResult | ClearCacheResult | CopyLinkResult
 
 const tidal = new TidalProvider()
 
@@ -73,6 +73,13 @@ async function handle(msg: Message): Promise<Response> {
       const removed = await clearDaily(msg.provider)
       return { ok: true, removed }
     }
+
+    case 'GET_COPY_LINK': {
+      // Lets the Spotify page label its button "Sync to TIDAL" for a playlist
+      // that was copied before. Local lookup only; no TIDAL call.
+      const link = await getCopyLink(copyLinkKey(msg.source, msg.sourceId))
+      return link ? { linked: true, playlistUrl: tidal.playlistUrl(link.tidalId) } : { linked: false }
+    }
   }
 }
 
@@ -97,7 +104,7 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((req: CopyPortRequest) => {
     if (req?.type !== 'COPY_PLAYLIST') return
     void tidal
-      .copyPlaylist(req.name, req.tracks, post)
+      .copyPlaylist(req.name, req.sourceId, req.tracks, post)
       .then((result) => post({ type: 'result', result }))
   })
 })

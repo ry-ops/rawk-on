@@ -12,7 +12,7 @@ for getting there, in the order I'd do it.
 | **Microsoft Edge** | Not published. The Chrome build should load as is (Edge is Chromium), but I haven't tested it. |
 | **Safari** | Not started. `docs/PUBLISHING.md` Phase 3 has the first notes. |
 
-Copy to TIDAL (v1.2.0, the Spotify playlist copier) is plain content script + port + `fetch` code, so it should come along to every browser below with no changes beyond the build. The Spotify page selectors are the same in every browser.
+Copy to TIDAL (v1.2.0, the Spotify playlist copier) and Sync to TIDAL (v1.3.0) are plain content script + port + `fetch` code, so they should come along to every browser below with no changes beyond the build. The Spotify page selectors are the same in every browser. Sync links live in each browser's own `chrome.storage.local`, so a playlist copied in Chrome will be copied fresh the first time from Edge, Firefox or Safari (see ADR 0003).
 
 ## Shared groundwork (do once, before any new browser)
 
@@ -20,7 +20,7 @@ Copy to TIDAL (v1.2.0, the Spotify playlist copier) is plain content script + po
 - [ ] **`npm run build:<target>` and `npm run pack:<target>`**, with `pack.mjs` stripping `key` for every store build (all four stores assign their own IDs).
 - [ ] **API namespace.** The code calls `chrome.*` with promises. Chrome, Edge, Firefox (MV3) and Safari all accept the `chrome` namespace, so I'll keep it and only add a small shim if a browser turns out to be missing a promise-based call.
 - [ ] **Redirect URI per browser.** Each browser gives a different OAuth redirect URI, and each published ID differs from the dev ID. Settings already shows the live value to copy into the TIDAL / Spotify developer app; the setup docs should say "copy it from Settings" for every browser, not show a Chrome example.
-- [ ] **Smoke test checklist** per browser: log in to TIDAL, Add a song on The Current, Add hour, Copy to TIDAL on a Spotify playlist, log in to Spotify (write provider).
+- [ ] **Smoke test checklist** per browser: log in to TIDAL, Add a song on The Current, Add hour, Copy to TIDAL on a Spotify playlist, run it again to check it says Sync and adds nothing, log in to Spotify (write provider).
 
 ## 1. Microsoft Edge (smallest step)
 

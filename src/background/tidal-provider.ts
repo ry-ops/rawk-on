@@ -2,7 +2,8 @@ import { TIDAL, DEBUG, dailyPlaylistName, hourPlaylistName, localISODate } from 
 import { getSettings } from '../shared/settings.ts'
 import { bestMatch, titleScore, isoDurationMs, stripVersionSuffix, type ScoredCandidate } from '../shared/match.ts'
 import type { TrackInfo, Tokens, AddTrackResult, AddHourResult, SearchDebugResult, StreamInfo, SourceTrack, CopyPlaylistResult, CopyMiss, CopyPortMessage } from '../shared/types.ts'
-import { getTokens, setTokens, clearTokens, getDaily, setDaily, dropDaily, recordAddedTrack, recordAddedTracks, type DailyPlaylist } from './storage.ts'
+import { getTokens, setTokens, clearTokens, getDaily, setDaily, dropDaily, recordAddedTrack, recordAddedTracks, type DailyPlaylist, copyLinkKey, getCopyLink, setCopyLink, dropCopyLink, type CopyLink } from './storage.ts'
+import { copyRowKey, planSync } from '../shared/sync.ts'
 import type { MusicProvider } from './provider.ts'
 
 const TOKEN_KEY = 'tidalTokens'
@@ -22,6 +23,7 @@ interface JsonApiResource extends ResourceId {
 interface JsonApiDoc {
   data?: JsonApiResource | JsonApiResource[]
   included?: JsonApiResource[]
+  links?: { next?: string; meta?: { nextCursor?: string } }
 }
 
 function relIds(rel?: { data?: ResourceId | ResourceId[] }): string[] {
@@ -336,6 +338,47 @@ export class TidalProvider implements MusicProvider {
     }
   }
 
+  /**
+   * Every track id on a TIDAL playlist, following the cursor pages. Returns
+   * null when the playlist is gone (404), so a sync can fall back to creating
+   * a new one. Videos on the playlist are ignored.
+   *
+   * GET /playlists/{id}/relationships/items, paged by links.next /
+   * links.meta.nextCursor (page[cursor]). Verified against TIDAL's v2
+   * reference 2026-12-15; if syncs start failing here, see ADR 0001.
+   */
+  private async playlistTrackIds(playlistId: string): Promise<string[] | null> {
+    const ids: string[] = []
+    let query: Record<string, string> = {}
+    for (let page = 0; page < 200; page++) {
+      let doc: JsonApiDoc
+      try {
+        doc = await this.api(`/playlists/${playlistId}/relationships/items`, { query })
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null
+        throw err
+      }
+      const data = Array.isArray(doc.data) ? doc.data : doc.data ? [doc.data] : []
+      for (const r of data) if (r.type === 'tracks') ids.push(r.id)
+
+      const next = doc.links?.next
+      const cursor = doc.links?.meta?.nextCursor
+      if (next) {
+        // links.next may be relative to the API base; carry its query over
+        // (minus countryCode, which api() always sets).
+        const u = new URL(next, TIDAL.apiBase + '/')
+        query = {}
+        u.searchParams.forEach((v, k) => { if (k !== 'countryCode') query[k] = v })
+      } else if (cursor) {
+        query = { 'page[cursor]': cursor }
+      } else {
+        return ids
+      }
+      if (!data.length) return ids
+    }
+    return ids
+  }
+
   playlistUrl(playlistId: string): string {
     return `https://tidal.com/playlist/${playlistId}`
   }
@@ -408,16 +451,23 @@ export class TidalProvider implements MusicProvider {
   }
 
   /**
-   * Copy a playlist read off another service's page (Spotify, for now) into a
-   * NEW TIDAL playlist with the same name, in the same order. TIDAL-only on
-   * purpose: it's the one write target that makes sense for "Copy to TIDAL",
-   * whichever provider is active for The Current pages.
+   * Copy a playlist read off another service's page (Spotify, for now) to
+   * TIDAL. TIDAL-only on purpose: it's the one write target that makes sense
+   * for "Copy to TIDAL", whichever provider is active for The Current pages.
    *
+   * First run: a NEW TIDAL playlist with the same name, in the same order.
    * Matches everything first and creates the playlist only if at least one
    * track matched, so a total miss doesn't leave an empty playlist behind.
+   *
+   * Later runs on the same source playlist sync instead (ADR 0003): read
+   * what's on the TIDAL playlist now, and append only matched songs that
+   * aren't there and weren't removed there after Rawk On added them. Nothing
+   * is ever removed from TIDAL. If that TIDAL playlist was deleted, this
+   * falls back to a fresh copy.
    */
   async copyPlaylist(
     name: string,
+    sourceId: string,
     tracks: SourceTrack[],
     onProgress: (p: Extract<CopyPortMessage, { type: 'progress' }>) => void,
   ): Promise<CopyPlaylistResult> {
@@ -425,48 +475,115 @@ export class TidalProvider implements MusicProvider {
     try {
       if (!(await this.isConnected())) throw new NeedsAuthError('Not connected to TIDAL.')
       const total = tracks.length
+      const linkKey = copyLinkKey('spotify', sourceId)
+
+      // ── Copied before? Read what's on that TIDAL playlist now. ─────────────
+      let link = await getCopyLink(linkKey)
+      let onTidalNow: Set<string> | null = null
+      let recreated = false
+      if (link) {
+        const ids = await this.playlistTrackIds(link.tidalId)
+        if (ids === null) {
+          if (DEBUG) console.log(`[rawk-on/tidal] copy "${name}" — TIDAL playlist ${link.tidalId} is gone, copying fresh`)
+          await dropCopyLink(linkKey)
+          link = null
+          recreated = true
+        } else {
+          onTidalNow = new Set(ids)
+        }
+      }
+
+      // ── Match (reusing earlier matches for rows seen before) ───────────────
       let done = 0
       onProgress({ type: 'progress', phase: 'matching', done, total })
-
+      const known = link?.matches ?? {}
       const matches = await mapLimit(tracks, 2, async (tr) => {
-        const want: TrackInfo = { ...tr, title: stripVersionSuffix(tr.title) }
-        let id: string | null = null
-        try {
-          id = (await this.searchTrackId(want))?.id ?? null
-        } catch (err) {
-          // One bad search shouldn't sink a 300-track copy; auth errors still should.
-          if (err instanceof NeedsAuthError) throw err
-          if (DEBUG) console.warn('[rawk-on/tidal] copy search failed', tr, err)
+        const key = copyRowKey(tr)
+        let id: string | null = known[key] ?? null
+        if (!id) {
+          const want: TrackInfo = { ...tr, title: stripVersionSuffix(tr.title) }
+          try {
+            id = (await this.searchTrackId(want))?.id ?? null
+          } catch (err) {
+            // One bad search shouldn't sink a 300-track copy; auth errors still should.
+            if (err instanceof NeedsAuthError) throw err
+            if (DEBUG) console.warn('[rawk-on/tidal] copy search failed', tr, err)
+          }
         }
         onProgress({ type: 'progress', phase: 'matching', done: ++done, total })
-        return { tr, id }
+        return { tr, key, id }
       })
 
       const notFound: CopyMiss[] = []
       const ids: string[] = []
-      for (const { tr, id } of matches) {
-        if (id) ids.push(id)
+      // Rebuilt from this run's rows, so songs dropped from the source playlist
+      // fall out of the cache.
+      const matchMap: Record<string, string> = {}
+      for (const { tr, key, id } of matches) {
+        if (id) { ids.push(id); matchMap[key] = id }
         else notFound.push({ position: tr.position, title: tr.title, artist: tr.artist })
       }
 
-      if (!ids.length) {
-        return { ok: true, added: 0, total, notFound, ms: Math.round(performance.now() - t0) }
+      // ── Sync into the existing playlist ────────────────────────────────────
+      if (link && onTidalNow) {
+        const plan = planSync(ids, onTidalNow, new Set(link.addedIds))
+        let current: CopyLink = { ...link, name, matches: matchMap, syncedAt: Date.now() }
+        await setCopyLink(linkKey, current)
+        if (plan.toAdd.length) {
+          current = await this.appendRecorded(linkKey, current, plan.toAdd, onProgress)
+        }
+        const ms = Math.round(performance.now() - t0)
+        if (DEBUG) console.log(`[rawk-on/tidal] sync "${name}" — added ${plan.toAdd.length}, already there ${plan.alreadyThere}, kept removed ${plan.keptRemoved}, not found ${notFound.length}, ${ms}ms`)
+        return {
+          ok: true, mode: 'synced', playlistId: current.tidalId, playlistUrl: this.playlistUrl(current.tidalId),
+          added: plan.toAdd.length, total, notFound, alreadyThere: plan.alreadyThere, keptRemoved: plan.keptRemoved, recreated: false, ms,
+        }
       }
 
-      onProgress({ type: 'progress', phase: 'adding', done: 0, total: ids.length })
-      const playlistId = await this.createPlaylist(name, 'Spotify', 'Copied from Spotify with Rawk On.')
-      // addItems sends sequential 20-track chunks, so playlist order is kept.
-      for (let i = 0; i < ids.length; i += 100) {
-        await this.addItems(playlistId, ids.slice(i, i + 100))
-        onProgress({ type: 'progress', phase: 'adding', done: Math.min(i + 100, ids.length), total: ids.length })
+      // ── First copy (or the old TIDAL playlist is gone) ─────────────────────
+      if (!ids.length) {
+        return { ok: true, mode: 'created', added: 0, total, notFound, alreadyThere: 0, keptRemoved: 0, recreated, ms: Math.round(performance.now() - t0) }
       }
+
+      const playlistId = await this.createPlaylist(name, 'Spotify', 'Copied from Spotify with Rawk On.')
+      // Link right away, so a copy that fails part way syncs into this
+      // playlist on the next run instead of making a second one.
+      const now = Date.now()
+      let current: CopyLink = { tidalId: playlistId, name, addedIds: [], matches: matchMap, createdAt: now, syncedAt: now }
+      await setCopyLink(linkKey, current)
+      current = await this.appendRecorded(linkKey, current, ids, onProgress)
 
       const ms = Math.round(performance.now() - t0)
       if (DEBUG) console.log(`[rawk-on/tidal] copy "${name}" — added ${ids.length}/${total}, not found ${notFound.length}, ${ms}ms`)
-      return { ok: true, playlistId, playlistUrl: this.playlistUrl(playlistId), added: ids.length, total, notFound, ms }
+      return {
+        ok: true, mode: 'created', playlistId, playlistUrl: this.playlistUrl(playlistId),
+        added: ids.length, total, notFound, alreadyThere: 0, keptRemoved: 0, recreated, ms,
+      }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err), needsAuth: err instanceof NeedsAuthError }
     }
+  }
+
+  /** Append ids to a copied playlist in order, 100 at a time, recording each
+   *  batch in the copy link as it lands. */
+  private async appendRecorded(
+    linkKey: string,
+    link: CopyLink,
+    ids: string[],
+    onProgress: (p: Extract<CopyPortMessage, { type: 'progress' }>) => void,
+  ): Promise<CopyLink> {
+    const added = new Set(link.addedIds)
+    onProgress({ type: 'progress', phase: 'adding', done: 0, total: ids.length })
+    // addItems sends sequential 20-track chunks, so playlist order is kept.
+    for (let i = 0; i < ids.length; i += 100) {
+      const batch = ids.slice(i, i + 100)
+      await this.addItems(link.tidalId, batch)
+      for (const id of batch) added.add(id)
+      link = { ...link, addedIds: [...added], syncedAt: Date.now() }
+      await setCopyLink(linkKey, link)
+      onProgress({ type: 'progress', phase: 'adding', done: Math.min(i + 100, ids.length), total: ids.length })
+    }
+    return link
   }
 
   async searchDebug(query: string): Promise<SearchDebugResult> {

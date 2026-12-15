@@ -1,5 +1,9 @@
 // "Copy to TIDAL" on open.spotify.com playlist pages.
 //
+// The first click copies the playlist to a new TIDAL playlist. After that the
+// button reads "Sync to TIDAL" and a click adds only the songs that are new
+// since last time (ADR 0003).
+//
 // Reads the playlist the user is viewing straight off the page (see
 // spotify-extract.ts), hands the track list to the service worker over a port,
 // and shows progress on the pill plus a result card listing what didn't match.
@@ -11,6 +15,7 @@ import {
   type CopyPortMessage,
   type CopyPortRequest,
   type CopyPlaylistResult,
+  type CopyLinkResult,
   type SourceTrack,
 } from '../shared/types.ts'
 import { injectStyles, pill, toast } from './ui.ts'
@@ -29,6 +34,9 @@ const BTN_ID = 'rawk-copy-to-tidal'
 const PANEL_ID = 'rawk-copy-panel'
 
 let busy = false
+/** Spotify playlist id whose copy link was last looked up, and the answer. */
+let linkFor: string | null = null
+let linked = false
 
 function contextInvalidated(): boolean {
   return !chrome.runtime?.id
@@ -43,13 +51,36 @@ function setLabel(btn: HTMLButtonElement, label: string, opts: { spinner?: boole
   btn.innerHTML = pill(label, { spinner: opts.spinner })
 }
 
+function idleLabel(btn: HTMLButtonElement): void {
+  setLabel(btn, linked ? 'Sync to TIDAL' : 'Copy to TIDAL')
+  btn.title = linked
+    ? 'Add songs that are new since the last copy to the same TIDAL playlist'
+    : 'Copy this playlist to a new TIDAL playlist'
+}
+
+/** Ask the worker (local storage only) whether this playlist was copied
+ *  before, so the button can say Sync instead of Copy. */
+function checkLink(btn: HTMLButtonElement, id: string): void {
+  if (linkFor === id || contextInvalidated()) return
+  linkFor = id
+  linked = false
+  idleLabel(btn)
+  chrome.runtime
+    .sendMessage({ type: 'GET_COPY_LINK', source: 'spotify', sourceId: id })
+    .then((res: CopyLinkResult | undefined) => {
+      if (linkFor !== id || busy) return
+      linked = Boolean(res?.linked)
+      idleLabel(btn)
+    })
+    .catch(() => { /* worker asleep or reloading: stay on "Copy" */ })
+}
+
 function createCopyButton(): HTMLButtonElement {
   const btn = document.createElement('button')
   btn.id = BTN_ID
   btn.type = 'button'
   btn.className = 'tp-hour-btn tp-copy-btn'
-  btn.title = 'Copy this playlist to a new TIDAL playlist'
-  setLabel(btn, 'Copy to TIDAL')
+  idleLabel(btn)
   btn.addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -61,14 +92,19 @@ function createCopyButton(): HTMLButtonElement {
 /** Keep exactly one button on playlist pages, none elsewhere. Spotify is a
  *  single-page app, so this runs on every DOM change, cheaply. */
 function placeButton(): void {
-  const onPlaylist = playlistIdFromUrl() !== null && findTracklist() !== null
+  const id = playlistIdFromUrl()
+  const onPlaylist = id !== null && findTracklist() !== null
   let btn = document.getElementById(BTN_ID) as HTMLButtonElement | null
 
   if (!onPlaylist) {
     if (btn && !busy) btn.remove()
     return
   }
-  if (!btn) btn = createCopyButton()
+  if (!btn) {
+    linkFor = null // fresh button: look the playlist up again
+    btn = createCopyButton()
+  }
+  if (!busy && id) checkLink(btn, id)
 
   const bar = pick(document, S.actionBar)
   if (bar) {
@@ -111,7 +147,8 @@ async function handleCopy(btn: HTMLButtonElement): Promise<void> {
       return
     }
 
-    const result = await sendCopy({ type: 'COPY_PLAYLIST', source: 'spotify', name, tracks }, btn)
+    const result = await sendCopy({ type: 'COPY_PLAYLIST', source: 'spotify', sourceId: id, name, tracks }, btn)
+    if (result.ok && result.playlistId && playlistIdFromUrl() === id) { linkFor = id; linked = true }
     renderResult(btn, name, result, { expected, unreadable, read: tracks.length })
   } catch (err) {
     setLabel(btn, 'Retry', { state: 'error' })
@@ -181,7 +218,9 @@ function renderResult(
     return
   }
 
-  setLabel(btn, res.added ? `Copied ${res.added}/${res.total}` : 'No matches', { state: res.added ? 'done' : 'error' })
+  const synced = res.mode === 'synced'
+  if (synced) setLabel(btn, res.added ? `Added ${res.added} new` : 'Up to date', { state: 'done' })
+  else setLabel(btn, res.added ? `Copied ${res.added}/${res.total}` : 'No matches', { state: res.added ? 'done' : 'error' })
 
   const panel = el('div', 'tp-panel')
   panel.id = PANEL_ID
@@ -191,18 +230,22 @@ function renderResult(
   const head = el('div', 'tp-panel-head')
   if (res.playlistUrl) {
     const strong = el('strong')
-    strong.append(`${res.added} of ${res.total} songs copied to `)
     const a = el('a', undefined, name)
     a.href = res.playlistUrl
     a.target = '_blank'
     a.rel = 'noopener'
-    strong.append(a)
+    if (synced && res.added) strong.append(`Added ${res.added} new song${res.added === 1 ? '' : 's'} to `, a)
+    else if (synced) strong.append(a, ' on TIDAL is up to date')
+    else strong.append(`${res.added} of ${res.total} songs copied to `, a)
     head.append(strong)
   } else {
     head.append(el('strong', undefined, `None of the ${res.total} songs matched on TIDAL, so I didn’t create a playlist.`))
   }
 
   const notes: string[] = []
+  if (res.recreated) notes.push('the TIDAL playlist from last time was gone, so I made a new one')
+  if (synced && res.alreadyThere) notes.push(`${res.alreadyThere} already there`)
+  if (res.keptRemoved) notes.push(`${res.keptRemoved} you removed on TIDAL, left out`)
   if (res.notFound.length) notes.push(`${res.notFound.length} not found on TIDAL`)
   if (read.unreadable.length) notes.push(`${read.unreadable.length} skipped (podcast episodes or local files)`)
   if (read.expected !== null && read.read + read.unreadable.length < read.expected) {
