@@ -40,6 +40,7 @@ export type Message =
   | { type: 'SEARCH_DEBUG'; query: string }
   | { type: 'ADD_HOUR'; date: string; hourLabel: string; tracks: TrackInfo[]; stream: StreamInfo }
   | { type: 'CLEAR_CACHE'; provider: 'tidal' | 'spotify' }
+  | { type: 'GET_COPY_LINK'; source: 'spotify'; sourceId: string }
 
 // ── Playlist copy: Spotify page → new TIDAL playlist ────────────────────────
 // Runs over a long-lived port (COPY_PORT) rather than one sendMessage, so the
@@ -56,9 +57,18 @@ export interface SourceTrack extends TrackInfo {
 export type CopyPortRequest = {
   type: 'COPY_PLAYLIST'
   source: 'spotify'
+  /** The source playlist's own id (from its URL). A playlist copied before is
+   *  synced into the same TIDAL playlist instead of copied again. */
+  sourceId: string
   /** Name of the source playlist; the new TIDAL playlist gets the same name. */
   name: string
   tracks: SourceTrack[]
+}
+
+/** Whether a source playlist has been copied to TIDAL before. */
+export interface CopyLinkResult {
+  linked: boolean
+  playlistUrl?: string
 }
 
 export interface CopyMiss {
@@ -70,12 +80,24 @@ export interface CopyMiss {
 export type CopyPlaylistResult =
   | {
       ok: true
+      /** 'created': a new TIDAL playlist (first copy, or the old one was
+       *  deleted). 'synced': songs added to the TIDAL playlist from last time. */
+      mode: 'created' | 'synced'
       /** Absent when nothing matched, so no empty playlist was created. */
       playlistId?: string
       playlistUrl?: string
+      /** Songs added this run. */
       added: number
       total: number
       notFound: CopyMiss[]
+      /** Sync only: matched songs already on the TIDAL playlist. */
+      alreadyThere: number
+      /** Sync only: songs Rawk On added before that were removed on TIDAL since;
+       *  left out rather than added back. */
+      keptRemoved: number
+      /** True when this source was copied before but that TIDAL playlist is
+       *  gone, so a new one was created. */
+      recreated: boolean
       ms: number
     }
   | { ok: false; error: string; needsAuth?: boolean }

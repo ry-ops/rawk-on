@@ -3,6 +3,7 @@ import type { Tokens } from '../shared/types.ts'
 // chrome.storage.local schema:
 //   {provider}Tokens: Tokens        (e.g. tidalTokens, spotifyTokens)
 //   dailyPlaylists: { [key]: { id: string, trackIds: string[] } }
+//   copiedPlaylists: { [sourceKey]: CopyLink }   (e.g. "spotify:3h9MgrbswlL8K7Mav7l9eK")
 
 export interface DailyPlaylist {
   id: string
@@ -93,4 +94,51 @@ export async function purgeLegacyDaily(knownProviderIds: string[]): Promise<numb
   }
   if (removed) await writeMap(map)
   return removed
+}
+
+// ── Copy to TIDAL: source playlist → TIDAL playlist links ───────────────────
+// Remembering which TIDAL playlist a Spotify playlist went to is what turns a
+// second "Copy to TIDAL" into a sync: add only what's new, never a second copy.
+
+export interface CopyLink {
+  /** The TIDAL playlist this source playlist was copied to. */
+  tidalId: string
+  /** Source playlist name at the last run (for display only). */
+  name: string
+  /** Every TIDAL track id Rawk On has added to that playlist. A song in here
+   *  that's no longer on the TIDAL playlist was removed there on purpose, so a
+   *  sync leaves it out. */
+  addedIds: string[]
+  /** Source-row key (see copyRowKey) → matched TIDAL track id, so a re-run
+   *  skips searching songs it already matched. Misses aren't cached; they're
+   *  searched again in case TIDAL has added them since. */
+  matches: Record<string, string>
+  createdAt: number
+  syncedAt: number
+}
+
+async function readLinks(): Promise<Record<string, CopyLink>> {
+  const out = await chrome.storage.local.get('copiedPlaylists')
+  return (out['copiedPlaylists'] as Record<string, CopyLink>) ?? {}
+}
+
+export function copyLinkKey(source: string, sourceId: string): string {
+  return `${source}:${sourceId}`
+}
+
+export async function getCopyLink(key: string): Promise<CopyLink | null> {
+  return (await readLinks())[key] ?? null
+}
+
+export async function setCopyLink(key: string, link: CopyLink): Promise<void> {
+  const map = await readLinks()
+  map[key] = link
+  await chrome.storage.local.set({ copiedPlaylists: map })
+}
+
+export async function dropCopyLink(key: string): Promise<void> {
+  const map = await readLinks()
+  if (!(key in map)) return
+  delete map[key]
+  await chrome.storage.local.set({ copiedPlaylists: map })
 }

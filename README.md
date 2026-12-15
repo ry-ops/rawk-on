@@ -4,7 +4,7 @@
 
 <h1 align="center">🤘 Rawk On</h1>
 
-<p align="center"><b>The Current's on-air playlist → a daily TIDAL or Spotify playlist.</b> A Chrome (Manifest V3) extension: add one track at a time, or bulk-capture a whole hour block.</p>
+<p align="center"><b>The Current's on-air playlist → a daily TIDAL or Spotify playlist.</b> A Chrome (Manifest V3) extension: add one track at a time, bulk-capture a whole hour block, or copy a Spotify playlist to TIDAL and keep it in sync.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-MV3%20extension-4285F4?logo=googlechrome&logoColor=white" alt="Chrome MV3">
@@ -23,6 +23,7 @@
 - **The right song, not just the popular one** — candidates are scored; if nothing matches the title, it adds **nothing** rather than the wrong track.
 - **Your choice of service** — switch between TIDAL and Spotify anytime. Each keeps its own login and its own daily playlists, so you can bounce back and forth with no re-login and nothing to reset.
 - **Copy a Spotify playlist to TIDAL** — open any playlist on [open.spotify.com](https://open.spotify.com) and click 🤘 **Copy to TIDAL**. It reads the songs off the page, matches each one on TIDAL, and builds a new TIDAL playlist with the same name, in the same order. No Spotify developer app or Spotify login needed.
+- **Keep it in sync** — open the same Spotify playlist later and the button reads **Sync to TIDAL**. It adds only the songs that are new since last time to the end of the same TIDAL playlist. It never removes anything, and a song you took off the TIDAL playlist stays off.
 - **Resilient** — backs off and retries on rate limits (HTTP 429), and handles The Current's full stream family (Radio Heartland, Purple Current, Carbon Sound, …), each scoped to its own daily playlist.
 
 ## How it's built
@@ -31,7 +32,7 @@
   <img src="docs/architecture.svg" width="100%" alt="A content script on thecurrent.org extracts song cards and shows Add buttons, messages the MV3 service worker, which routes to the active provider — TIDAL (JSON:API) or Spotify (REST) — each doing PKCE auth, search and playlist writes; shared/match.ts scores candidates and chrome.storage.local holds per-provider tokens and the daily-playlist cache.">
 </p>
 
-One `MusicProvider` interface, two backends. The content script extracts song cards and renders the Add pills; the MV3 service worker routes messages to whichever provider is active; `shared/match.ts` does the title+artist+album scoring; `chrome.storage.local` keeps per-provider tokens and the daily-playlist cache. A second content script on `open.spotify.com` reads playlist pages for **Copy to TIDAL** and talks to the worker over a port, so progress can stream back while a long playlist is matched.
+One `MusicProvider` interface, two backends. The content script extracts song cards and renders the Add pills; the MV3 service worker routes messages to whichever provider is active; `shared/match.ts` does the title+artist+album scoring; `chrome.storage.local` keeps per-provider tokens, the daily-playlist cache, and which TIDAL playlist each copied Spotify playlist went to. A second content script on `open.spotify.com` reads playlist pages for **Copy to TIDAL** and talks to the worker over a port, so progress can stream back while a long playlist is matched.
 
 > **Privacy:** auth is Authorization Code + **PKCE** (the public-client flow) for both services. The only credential is the **client ID**, which is public by design — no secret ships in the bundle. Client IDs are entered at runtime; OAuth tokens live in `chrome.storage.local` (same risk profile as a logged-in session cookie).
 
@@ -86,10 +87,19 @@ What happens:
 
 - **Reading** — Spotify's web player only keeps the rows near your screen on the page, so Rawk On scrolls the list from the top and collects every row, checking against the playlist's own song count. It scrolls back to the top when it's done.
 - **Matching** — each song goes through the same title + artist + album scoring as the Add buttons, plus the track's **length** as a tie-breaker. Spotify's ` - Remastered 2011` style suffixes are dropped before searching. If nothing matches a title, that song is left out rather than swapped for the wrong one.
-- **Writing** — a new, unlisted TIDAL playlist named after the Spotify one, songs in the same order. If nothing matches at all, no playlist is created.
+- **Writing** — the first time, a new, unlisted TIDAL playlist named after the Spotify one, songs in the same order. If nothing matches at all, no playlist is created.
 - **The misses** — a card lists every song that didn't match (numbered by its spot in the Spotify playlist), with a **Copy missing list** button. Podcast episodes and local files are skipped and counted.
 
-Every click makes a **new** playlist; it doesn't update one made earlier.
+### Sync it later
+
+Once a Spotify playlist has been copied, its button reads 🤘 **Sync to TIDAL**. Click it any time the Spotify playlist changes:
+
+- New songs are added to the **end** of the same TIDAL playlist, in Spotify order, each once. The card says how many were added and how many were already there.
+- Nothing is ever removed from TIDAL. Songs you added there by hand stay, and a song you **removed** on TIDAL stays removed.
+- Songs matched last time aren't searched again; only new songs and last time's misses are. A song that has since shown up on TIDAL gets added.
+- If you deleted the TIDAL playlist, the next click makes a fresh copy (that's also how to start over). The link lives in this browser only, so another browser or computer starts with a new copy.
+
+Details in [ADR 0003](docs/adr/0003-sync-copied-playlists.md).
 
 **Maintenance:** Settings → **Clear cached playlists** (per service, two-click confirm) for when you've deleted a daily playlist on the service and want a fresh one. Your login isn't affected.
 
@@ -109,6 +119,10 @@ If the page DOM changes and buttons stop appearing, the selectors live in one pl
 
 See [docs/PUBLISHING.md](docs/PUBLISHING.md) and [docs/cws-listing.md](docs/cws-listing.md). Host [`public/privacy.html`](public/privacy.html), add a 1280×800 screenshot, and include the required icon attribution (below) in the listing.
 
+## Roadmap
+
+Rawk On runs in Chrome today. Edge, Firefox and Safari are next, in that order: see [ROADMAP.md](ROADMAP.md).
+
 ## Support
 
 Rawk On is something I build and maintain on my own. If it's useful to you, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/ry-ops) or [buy me a coffee on Ko-fi](https://ko-fi.com/ryops). Stars and bug reports help too.
@@ -118,6 +132,8 @@ Rawk On is something I build and maintain on my own. If it's useful to you, you 
 **Metal Hand** icon by **Berkah Icon** from the [Noun Project](https://thenounproject.com/icon/metal-hand-1200426/) (#1200426, CC BY). The same attribution appears in the Chrome Web Store listing.
 
 ## Changelog
+
+**v1.3.0** — **Sync to TIDAL**: Copy to TIDAL remembers which TIDAL playlist each Spotify playlist went to. Running it again on the same playlist adds only new songs to the end of that TIDAL playlist, skips songs you removed on TIDAL, and reuses earlier matches so only new or missed songs are searched. If the TIDAL playlist was deleted, it makes a fresh copy. See [ADR 0003](docs/adr/0003-sync-copied-playlists.md).
 
 **v1.2.0** — **Copy to TIDAL** on Spotify playlist pages: reads the playlist from the page (no Spotify developer app or login), matches each song on TIDAL with title + artist + album + length, and creates a new TIDAL playlist in the same order, listing any misses. Track length is now a tie-breaker in matching for sources that show it. See [ADR 0002](docs/adr/0002-read-spotify-playlists-from-the-page.md).
 
