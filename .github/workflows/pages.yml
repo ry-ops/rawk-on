@@ -1,0 +1,79 @@
+name: Pages
+
+# Builds Rawk On's GitHub Pages site from README.md, docs/ (the setup guides), ROADMAP.md and the
+# extension's own code (manifest, stations, match.ts, the UI's labels) with site/build.py (Python
+# standard library only), checks it with site/test_site.py, and deploys it to GitHub Pages from main.
+# The full history is fetched because the changelog's dates and the pages' "updated" dates come from git.
+# Pull requests build and test too: download the github-pages artifact from the run to look at the site.
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - ROADMAP.md
+      - docs/**
+      - src/**
+      - public/**
+      - manifest.config.ts
+      - package.json
+      - site/**
+      - .github/workflows/pages.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - README.md
+      - ROADMAP.md
+      - docs/**
+      - src/**
+      - public/**
+      - manifest.config.ts
+      - package.json
+      - site/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Site tests
+        run: python3 -m unittest discover -s site -p "test_*.py" -v
+
+      - name: Build the site
+        run: python3 site/build.py _site
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload the site (on pull requests, download the github-pages artifact to look)
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
