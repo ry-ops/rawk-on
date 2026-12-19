@@ -8,6 +8,7 @@ import {
   createHourButton,
   setHourButtonState,
   toast,
+  type ToastPart,
   setServiceLabel,
   getServiceLabel,
 } from './ui.ts'
@@ -76,9 +77,7 @@ async function handleAdd(row: HTMLElement, btn: HTMLButtonElement): Promise<void
 
   if (res.ok && res.status === 'added') {
     const secs = (res.ms / 1000).toFixed(1)
-    const open = res.playlistUrl
-      ? ` · <a href="${res.playlistUrl}" target="_blank">open</a>`
-      : ''
+    const open: ToastPart[] = res.playlistUrl ? [' · ', { link: res.playlistUrl, text: 'open' }] : []
     // If TIDAL matched a title different from what you clicked, flag it so a
     // bad match is obvious instead of silently landing the wrong song.
     const mism =
@@ -87,21 +86,27 @@ async function handleAdd(row: HTMLElement, btn: HTMLButtonElement): Promise<void
     if (mism) {
       setButtonState(btn, 'dupe')
       toast(
-        `Added <strong>${res.matchedTitle}</strong> — but you clicked ` +
-          `<strong>${track.title}</strong>. Check it’s right.${open}`,
+        [
+          'Added ',
+          { strong: res.matchedTitle ?? '' },
+          ' — but you clicked ',
+          { strong: track.title },
+          '. Check it’s right.',
+          ...open,
+        ],
         'info',
         7000,
       )
     } else {
       setButtonState(btn, 'done')
       toast(
-        `Added <strong>${res.matchedTitle ?? track.title}</strong> to ${getServiceLabel()} · ${secs}s${open}`,
+        ['Added ', { strong: res.matchedTitle ?? track.title }, ` to ${getServiceLabel()} · ${secs}s`, ...open],
         'ok',
       )
     }
   } else if (res.ok && res.status === 'duplicate') {
     setButtonState(btn, 'dupe')
-    toast(`Already in today’s playlist: <strong>${track.title}</strong>`, 'info')
+    toast(['Already in today’s playlist: ', { strong: track.title }], 'info')
   } else if (!res.ok && res.needsAuth) {
     setButtonState(btn, 'error')
     toast(`Not connected to ${getServiceLabel()}. Open the extension settings to log in.`, 'bad', 5000)
@@ -193,9 +198,7 @@ async function handleAddHour(
   }
 
   setHourButtonState(btn, 'done', `Added ${res.added}/${res.total}`)
-  const open = res.playlistUrl
-    ? ` · <a href="${res.playlistUrl}" target="_blank">open</a>`
-    : ''
+  const open: ToastPart[] = res.playlistUrl ? [' · ', { link: res.playlistUrl, text: 'open' }] : []
   const extras = [
     res.duplicates ? `${res.duplicates} already there` : '',
     res.notFound.length ? `${res.notFound.length} not found` : '',
@@ -203,8 +206,12 @@ async function handleAddHour(
     .filter(Boolean)
     .join(' · ')
   toast(
-    `Added <strong>${res.added} of ${res.total}</strong> from ${hourLabel}` +
-      `${extras ? ` · ${extras}` : ''} · ${(res.ms / 1000).toFixed(1)}s${open}`,
+    [
+      'Added ',
+      { strong: `${res.added} of ${res.total}` },
+      ` from ${hourLabel}${extras ? ` · ${extras}` : ''} · ${(res.ms / 1000).toFixed(1)}s`,
+      ...open,
+    ],
     res.added ? 'ok' : 'info',
     6000,
   )
