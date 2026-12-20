@@ -156,7 +156,7 @@ async function handleCopy(btn: HTMLButtonElement): Promise<void> {
     toast(
       /context invalidated|Extension context/i.test(msg)
         ? 'Rawk On was updated — reload this page.'
-        : `Couldn’t copy: ${escapeHtml(msg)}`,
+        : `Couldn’t copy: ${msg}`,
       'bad',
       6000,
     )
@@ -189,10 +189,6 @@ function sendCopy(req: CopyPortRequest, btn: HTMLButtonElement): Promise<CopyPla
 
 // ── Result card ──────────────────────────────────────────────────────────────
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
-}
-
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
   if (cls) e.className = cls
@@ -211,7 +207,7 @@ function renderResult(
     toast(
       res.needsAuth
         ? 'Not connected to TIDAL. Open Rawk On’s settings, choose TIDAL and log in, then try again.'
-        : `Couldn’t copy: ${escapeHtml(res.error)}`,
+        : `Couldn’t copy: ${res.error}`,
       'bad',
       7000,
     )

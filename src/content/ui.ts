@@ -310,14 +310,38 @@ function toastWrap(): HTMLElement {
   return wrap
 }
 
+/**
+ * One piece of a toast: plain text, bold text, or a link. Song titles and
+ * error messages come from the page and the network, so a toast is built
+ * from text nodes and never parsed as HTML.
+ */
+export type ToastPart = string | { strong: string } | { link: string; text: string }
+
+function toastNode(part: ToastPart): Node {
+  if (typeof part === 'string') return document.createTextNode(part)
+  if ('strong' in part) {
+    const b = document.createElement('strong')
+    b.textContent = part.strong
+    return b
+  }
+  // Only web links: a javascript: or data: URL shows as its text instead.
+  if (!/^https?:\/\//i.test(part.link)) return document.createTextNode(part.text)
+  const a = document.createElement('a')
+  a.href = part.link
+  a.target = '_blank'
+  a.rel = 'noopener noreferrer'
+  a.textContent = part.text
+  return a
+}
+
 export function toast(
-  html: string,
+  message: string | ToastPart[],
   kind: 'ok' | 'info' | 'bad' = 'ok',
   ms = 3500,
 ): void {
   const el = document.createElement('div')
   el.className = `tp-toast tp-${kind}`
-  el.innerHTML = html
+  for (const part of typeof message === 'string' ? [message] : message) el.appendChild(toastNode(part))
   toastWrap().appendChild(el)
   requestAnimationFrame(() => el.classList.add('tp-show'))
   setTimeout(() => {
